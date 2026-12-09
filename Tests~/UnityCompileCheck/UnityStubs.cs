@@ -67,6 +67,7 @@ namespace UnityEngine
         public static float Clamp01(float v) => v;
         public static float Lerp(float a, float b, float t) => a;
         public static float Pow(float f, float p) => f;
+        public static float Sqrt(float f) => f;
     }
 
     public static class Debug
@@ -155,7 +156,18 @@ namespace UnityEngine
     }
 
     public class Texture : Object { public int width => 0; public int height => 0; }
-    public class Texture2D : Texture { }
+    public enum TextureFormat { RGBA32, ARGB32, RGB24 }
+    public struct Color32
+    {
+        public byte r, g, b, a;
+        public Color32(byte r, byte g, byte b, byte a) { this.r = r; this.g = g; this.b = b; this.a = a; }
+    }
+    public class Texture2D : Texture
+    {
+        public Texture2D(int width, int height, TextureFormat format, bool mipChain) { }
+        public void SetPixels32(Color32[] colors) { }
+        public void Apply() { }
+    }
     public class Sprite : Object
     {
         public static Sprite Create(Texture2D t, Rect r, Vector2 pivot, float ppu) => null;

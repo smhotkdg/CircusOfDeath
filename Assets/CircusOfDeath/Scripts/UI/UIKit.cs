@@ -270,6 +270,44 @@ namespace CircusOfDeath.UI
             return img;
         }
 
+        private static Sprite _circle;
+
+        /// <summary>코드로 만든 둥근 스프라이트 (그림이 없을 때 실린더·약실 대신 쓴다).</summary>
+        public static Sprite Circle
+        {
+            get
+            {
+                if (_circle != null) return _circle;
+                const int n = 128;
+                var tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                var px = new Color32[n * n];
+                float r = n / 2f - 1f;
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        float dx = x + 0.5f - n / 2f, dy = y + 0.5f - n / 2f;
+                        float a = Mathf.Clamp01(r - Mathf.Sqrt(dx * dx + dy * dy));
+                        px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                    }
+                tex.SetPixels32(px);
+                tex.Apply();
+                _circle = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
+                return _circle;
+            }
+        }
+
+        /// <summary>그림이 있으면 그림, 없으면 지정한 색의 원.</summary>
+        public static void ApplyArtOrCircle(Image img, string artKey, Color fallback)
+        {
+            ApplyArt(img, artKey, fallback, true);
+            if (img.sprite == null)
+            {
+                img.sprite = Circle;
+                img.color = fallback;
+                img.preserveAspect = true;
+            }
+        }
+
         public static Outline AddOutline(Graphic g, Color color, float size = 3f)
         {
             var o = g.gameObject.AddComponent<Outline>();

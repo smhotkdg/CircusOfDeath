@@ -49,7 +49,9 @@ namespace CircusOfDeath.UI
         private Text _oddsMain, _oddsSub, _goalText, _message, _insightText, _turnText, _dealerHpText, _tips;
         private readonly List<Image> _heatBulbs = new List<Image>();
         private readonly List<Image> _chambers = new List<Image>();
-        private RectTransform _cylinder, _holdFill, _dealerHpFill;
+        private RectTransform _cylinder, _cylinderHolder, _holdFill, _dealerHpFill;
+        private Text _loadHint;
+        private float _cylinderBaseScale = 1f;
         private Image _vignette;
         private HoldButton _hold;
         private Button _holdButton, _closeBtn, _reopenBtn, _bowOutBtn, _respinBtn, _healBtn, _insightBtn;
@@ -268,23 +270,38 @@ namespace CircusOfDeath.UI
             return b;
         }
 
+        /// <summary>
+        /// 실린더: 열려 있을 때(장전)는 크게 보이고 약실마다 빈칸/총알이 보인다.
+        /// 닫히면 약실 그림을 숨긴다(속이 안 보이는 게 규칙). 통찰을 쓰면 발사 위치(위쪽) 한 칸만 보인다.
+        /// </summary>
         private void BuildCylinder(Transform s)
         {
-            var holder = UIKit.Rect("CylinderHolder", s);
-            UIKit.PlaceCenter(holder, 760, 930, 260, 260);
+            _cylinderHolder = UIKit.Rect("CylinderHolder", s);
+            UIKit.PlaceCenter(_cylinderHolder, 760, 905, 260, 260);
+            var holder = _cylinderHolder;
+
+            _loadHint = UIKit.Label(holder, "", 24, Palette.Mustard, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var hintRt = _loadHint.rectTransform;
+            hintRt.anchorMin = hintRt.anchorMax = new Vector2(0.5f, 1f);
+            hintRt.pivot = new Vector2(0.5f, 0f);
+            hintRt.anchoredPosition = new Vector2(0f, 34f);
+            hintRt.sizeDelta = new Vector2(520f, 34f);
+
             // 고정된 발사 위치 표시(위쪽)
             var pin = UIKit.PanelAt(holder, "FiringPin", 116, -34, 28, 30, Palette.Mustard, "ui_firing_pin", true);
             pin.raycastTarget = false;
 
             _cylinder = UIKit.Rect("Cylinder", holder);
             UIKit.Stretch(_cylinder);
-            var body = UIKit.Panel(_cylinder, "Body", new Color(0.22f, 0.2f, 0.2f), "revolver_cylinder", true);
+            var body = UIKit.Panel(_cylinder, "Body", Color.white);
+            UIKit.ApplyArtOrCircle(body, "revolver_cylinder", new Color(0.24f, 0.22f, 0.22f));
             UIKit.Stretch(body.rectTransform);
             body.raycastTarget = false;
 
             _chambers.Clear();
             var rev = CurrentRevolver;
             float step = 360f / rev.ChamberCount;
+            float size = rev.ChamberCount <= 6 ? 74f : (rev.ChamberCount <= 8 ? 62f : 54f);
             for (int i = 0; i < rev.ChamberCount; i++)
             {
                 int index = i;
@@ -293,12 +310,18 @@ namespace CircusOfDeath.UI
                 var rt = (RectTransform)btn.transform;
                 rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
                 rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.sizeDelta = new Vector2(58f, 58f);
-                rt.anchoredPosition = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 88f;
+                rt.sizeDelta = new Vector2(size, size);
+                rt.anchoredPosition = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 86f;
                 var img = (Image)btn.targetGraphic;
                 UIKit.AddOutline(img, Palette.Good, 6f).enabled = false; // 통찰 표시용
                 _chambers.Add(img);
             }
+        }
+
+        private void SetCylinderScale(float baseScale)
+        {
+            _cylinderBaseScale = baseScale;
+            if (_cylinderHolder != null) _cylinderHolder.localScale = new Vector3(baseScale, baseScale, 1f);
         }
 
         // ------------------------------------------------------------------ refresh
@@ -359,27 +382,30 @@ namespace CircusOfDeath.UI
             else
                 _goalText.text = string.Format("목표: 빈 격발 {0} / {1}", Mathf.Min(_table.SafeShots, _table.Config.Goal), _table.Config.Goal);
 
-            // 약실 그림
+            // 약실 그림: 열렸을 때만 보인다. 닫히면 숨기고, 통찰 중이면 발사 위치 한 칸만 보인다.
+            bool insight = duel ? _duel.InsightActive : _table.InsightActive;
             for (int i = 0; i < _chambers.Count; i++)
             {
                 var img = _chambers[i];
-                if (!closed)
+                var outline = img.GetComponent<Outline>();
+                outline.enabled = false;
+                bool visible = !closed || (insight && i == rev.Current);
+                img.gameObject.SetActive(visible);
+                if (!visible) continue;
+                bool loaded = rev.HasBullet(i);
+                UIKit.ApplyArtOrCircle(img, loaded ? "chamber_loaded" : "chamber_empty",
+                    loaded ? Palette.Mustard : new Color(0.05f, 0.04f, 0.04f));
+                if (closed)
                 {
-                    bool loaded = rev.HasBullet(i);
-                    UIKit.ApplyArt(img, loaded ? "chamber_loaded" : "chamber_empty", loaded ? Palette.Mustard : new Color(0.08f, 0.07f, 0.07f), true);
+                    outline.effectColor = loaded ? Palette.Crimson : Palette.Good;
+                    outline.enabled = true;
                 }
-                else
-                {
-                    UIKit.ApplyArt(img, "chamber_hidden", new Color(0.32f, 0.3f, 0.3f), true);
-                }
-                img.GetComponent<Outline>().enabled = false;
             }
-            bool insight = duel ? _duel.InsightActive : _table.InsightActive;
+            SetCylinderScale(closed ? 1f : 1.25f);
+            if (_loadHint != null)
+                _loadHint.text = closed ? "" : string.Format("약실을 눌러 총알 넣기 · 최소 {0}발", _table != null ? _table.RequiredLoad : 0);
             if (closed && insight)
             {
-                var outline = _chambers[rev.Current].GetComponent<Outline>();
-                outline.effectColor = rev.NextHasBullet ? Palette.Crimson : Palette.Good;
-                outline.enabled = true;
                 _insightText.text = rev.NextHasBullet ? "통찰: 다음 약실에 총알이 있다!" : "통찰: 다음 약실은 비어 있다";
                 _insightText.color = rev.NextHasBullet ? new Color(1f, 0.45f, 0.4f) : new Color(0.6f, 0.95f, 0.6f);
             }
@@ -491,14 +517,14 @@ namespace CircusOfDeath.UI
             if (p > 0f) SetKnight(KnightPose.Aim);
             else if (!_busy) SetKnight(KnightPose.Idle);
             if (_holdFill != null) UIKit.SetBar(_holdFill, p);
-            float s = 1f + p * 0.04f;
-            if (_cylinder != null) _cylinder.parent.localScale = new Vector3(s, s, 1f);
+            float s = _cylinderBaseScale * (1f + p * 0.04f);
+            if (_cylinderHolder != null) _cylinderHolder.localScale = new Vector3(s, s, 1f);
         }
 
         private void OnHoldComplete()
         {
             if (_busy) return;
-            if (_cylinder != null) _cylinder.parent.localScale = Vector3.one;
+            if (_cylinderHolder != null) _cylinderHolder.localScale = new Vector3(_cylinderBaseScale, _cylinderBaseScale, 1f);
             if (_duel != null) StartCoroutine(DuelPlayerRoutine());
             else StartCoroutine(TableFireRoutine());
         }
