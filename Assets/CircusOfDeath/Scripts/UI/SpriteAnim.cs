@@ -122,4 +122,24 @@ namespace CircusOfDeath.UI
             _image.sprite = _frames[index];
         }
     }
+
+    /// <summary>긴장 연출: Amount(0~1)만큼 이미지를 미세하게 떨리게 한다. 원래 위치는 처음 켜질 때 기억.</summary>
+    public class Tremble : MonoBehaviour
+    {
+        public float Amount;
+        public float MaxPixels = 6f;
+        private RectTransform _rt;
+        private Vector2 _origin;
+        private bool _hasOrigin;
+
+        private void LateUpdate()
+        {
+            if (_rt == null) _rt = transform as RectTransform;
+            if (_rt == null) return;
+            if (!_hasOrigin) { _origin = _rt.anchoredPosition; _hasOrigin = true; }
+            if (Amount <= 0.001f) { _rt.anchoredPosition = _origin; return; }
+            float px = MaxPixels * Amount;
+            _rt.anchoredPosition = _origin + new Vector2(UnityEngine.Random.Range(-px, px), UnityEngine.Random.Range(-px * 0.5f, px * 0.5f));
+        }
+    }
 }

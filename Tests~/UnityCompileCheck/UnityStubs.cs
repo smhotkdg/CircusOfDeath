@@ -58,7 +58,7 @@ namespace UnityEngine
     }
 
     public static class Mathf
-    {
+    { public static float Abs(float v) => v < 0 ? -v : v;
         public const float Deg2Rad = 0.0174533f, Rad2Deg = 57.29578f, PI = 3.14159265f;
         public static float Sin(float f) => 0; public static float Cos(float f) => 0;
         public static float Atan2(float y, float x) => 0;
@@ -85,7 +85,7 @@ namespace UnityEngine
     }
 
     public static class Time { public static float unscaledDeltaTime; public static float unscaledTime; }
-    public static class Random { public static Vector2 insideUnitCircle => new Vector2(); }
+    public static class Random { public static Vector2 insideUnitCircle => new Vector2(); public static float Range(float a, float b) => a; public static int Range(int a, int b) => a; }
 
     public class Object
     {
@@ -132,7 +132,7 @@ namespace UnityEngine
     }
 
     public class Transform : Component, IEnumerable
-    {
+    { public void Rotate(float x, float y, float z) { }
         public Transform parent => null;
         public int childCount => 0;
         public Transform GetChild(int i) => null;

@@ -67,6 +67,8 @@ namespace CircusOfDeath.UI
         /// 기사 동작 5가지. 애니메이션 시트(anim_knight_*)가 있으면 재생하고,
         /// 없으면 정지 이미지(char_knight_*)로 대신한다.
         /// </summary>
+        private Tremble _knightTremble;
+
         private enum KnightPose { Idle, Load, Aim, Hit, Success }
 
         /// <summary>동작별 시트 이름, 대체 정지 이미지, 재생 시간(초). 프레임 수가 달라도 재생 시간은 같게 맞춘다.</summary>
@@ -77,9 +79,9 @@ namespace CircusOfDeath.UI
                 case KnightPose.Load:
                     anim = "anim_knight_load"; still = "char_knight_idle"; caption = "기사 (장전)"; seconds = 0.45f; loop = false; return;
                 case KnightPose.Aim:
-                    anim = "anim_knight_aim"; still = "char_knight_nervous"; caption = "기사 (조준·긴장)"; seconds = 1.2f; loop = true; return;
+                    anim = "anim_knight_aim"; still = "char_knight_nervous"; caption = "기사 (긴장)"; seconds = 1.2f; loop = true; return;
                 case KnightPose.Hit:
-                    anim = "anim_knight_hit"; still = "char_knight_hit"; caption = "기사 (피격)"; seconds = 0.9f; loop = false; return;
+                    anim = "anim_knight_hit"; still = "char_knight_hit"; caption = "기사 (충격)"; seconds = 0.9f; loop = false; return;
                 case KnightPose.Success:
                     anim = "anim_knight_success"; still = "char_knight_relief"; caption = "기사 (안도)"; seconds = 1.0f; loop = false; return;
                 default:
@@ -190,6 +192,7 @@ namespace CircusOfDeath.UI
             // 무대: 기사(왼쪽), 관객 또는 광대(오른쪽), 탁자
             _knight = NewArtView(s, 220, 300, 420, 500, new Color(0.25f, 0.25f, 0.3f));
             _knightAnim = _knight.Image.gameObject.AddComponent<SpriteAnimator>();
+            _knightTremble = _knight.Image.gameObject.AddComponent<Tremble>();
             _knightPose = KnightPose.Hit; // 강제로 다시 그리게
             SetKnight(KnightPose.Idle);
             if (duel)
@@ -547,7 +550,10 @@ namespace CircusOfDeath.UI
 
         private void OnHoldProgress(float p)
         {
-            SetVignette(p);
+            // 심장 박동처럼 비네트가 뛰고, 오래 누를수록 기사가 더 떤다. (총을 머리에 대는 장면은 그림이 아니라 연출로 표현)
+            float beat = p > 0f ? 0.85f + 0.15f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * (4f + p * 6f))) : 0f;
+            SetVignette(p * beat);
+            if (_knightTremble != null) _knightTremble.Amount = p;
             if (p > 0f) SetKnight(KnightPose.Aim);
             else if (!_busy) SetKnight(KnightPose.Idle);
             if (_holdFill != null) UIKit.SetBar(_holdFill, p);
@@ -601,6 +607,40 @@ namespace CircusOfDeath.UI
             SetCylinderAngle(rev.Current * ChamberStep);
         }
 
+        /// <summary>무대 장치가 터진 것처럼 색종이를 흩뿌린다 (stage 좌표, 위가 0).</summary>
+        private void ConfettiBurst(float cx, float cy, int count)
+        {
+            if (_screen == null) return;
+            Color[] colors = { Palette.Crimson, Palette.Mustard, Palette.Teal, Palette.Ink, Palette.Good };
+            for (int i = 0; i < count; i++)
+            {
+                var img = UIKit.Panel(_screen, "Confetti", colors[i % colors.Length]);
+                img.raycastTarget = false;
+                UIKit.PlaceCenter(img.rectTransform, cx, cy, UnityEngine.Random.Range(8f, 16f), UnityEngine.Random.Range(5f, 10f));
+                Destroy(img.gameObject, 1.3f);
+                StartCoroutine(ConfettiFly(img.rectTransform));
+            }
+        }
+
+        private IEnumerator ConfettiFly(RectTransform rt)
+        {
+            float ang = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+            float speed = UnityEngine.Random.Range(250f, 650f);
+            Vector2 v = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang) * 0.6f + 0.6f) * speed; // 위로 튀는 쪽이 많게
+            float spin = UnityEngine.Random.Range(-720f, 720f);
+            float t = 0f;
+            while (rt != null && t < 1.25f)
+            {
+                float dt = Time.unscaledDeltaTime;
+                t += dt;
+                v.y -= 900f * dt; // 중력 (anchoredPosition은 위가 +)
+                v *= 1f - 1.2f * dt;
+                rt.anchoredPosition += v * dt;
+                rt.Rotate(0f, 0f, spin * dt);
+                yield return null;
+            }
+        }
+
         private void ShowShot(ShotResult r, bool pendingEncore)
         {
             switch (r.Outcome)
@@ -627,6 +667,7 @@ namespace CircusOfDeath.UI
                     SetMessage(text);
                     StartCoroutine(Flash(new Color(1f, 1f, 1f, 0.7f), 0.35f));
                     StartCoroutine(Shake(_screen, 0.35f, 18f));
+                    ConfettiBurst(430f, 470f, 36);
                     break;
             }
             if (r.LevelUps > 0) Toast("레벨 업! 최대 HP +" + (Balance.LevelUpMaxHp * r.LevelUps), Palette.Mustard);
@@ -639,6 +680,7 @@ namespace CircusOfDeath.UI
         {
             _busy = true;
             SetVignette(0f);
+            if (_knightTremble != null) _knightTremble.Amount = 0f;
             var r = _table.Fire();
             if (r == null) { _busy = false; RefreshTable(); yield break; }
             _run.ShotsFired++;
