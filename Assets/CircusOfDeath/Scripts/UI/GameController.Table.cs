@@ -69,20 +69,21 @@ namespace CircusOfDeath.UI
         /// </summary>
         private enum KnightPose { Idle, Load, Aim, Hit, Success }
 
-        private static void KnightDef(KnightPose pose, out string anim, out string still, out string caption, out float fps, out bool loop)
+        /// <summary>동작별 시트 이름, 대체 정지 이미지, 재생 시간(초). 프레임 수가 달라도 재생 시간은 같게 맞춘다.</summary>
+        private static void KnightDef(KnightPose pose, out string anim, out string still, out string caption, out float seconds, out bool loop)
         {
             switch (pose)
             {
                 case KnightPose.Load:
-                    anim = "anim_knight_load"; still = "char_knight_idle"; caption = "기사 (장전)"; fps = 12f; loop = false; return;
+                    anim = "anim_knight_load"; still = "char_knight_idle"; caption = "기사 (장전)"; seconds = 0.45f; loop = false; return;
                 case KnightPose.Aim:
-                    anim = "anim_knight_aim"; still = "char_knight_nervous"; caption = "기사 (조준·긴장)"; fps = 8f; loop = true; return;
+                    anim = "anim_knight_aim"; still = "char_knight_nervous"; caption = "기사 (조준·긴장)"; seconds = 1.2f; loop = true; return;
                 case KnightPose.Hit:
-                    anim = "anim_knight_hit"; still = "char_knight_hit"; caption = "기사 (피격)"; fps = 10f; loop = false; return;
+                    anim = "anim_knight_hit"; still = "char_knight_hit"; caption = "기사 (피격)"; seconds = 0.9f; loop = false; return;
                 case KnightPose.Success:
-                    anim = "anim_knight_success"; still = "char_knight_relief"; caption = "기사 (안도)"; fps = 8f; loop = false; return;
+                    anim = "anim_knight_success"; still = "char_knight_relief"; caption = "기사 (안도)"; seconds = 1.0f; loop = false; return;
                 default:
-                    anim = "anim_knight_idle"; still = "char_knight_idle"; caption = "기사"; fps = 6f; loop = true; return;
+                    anim = "anim_knight_idle"; still = "char_knight_idle"; caption = "기사"; seconds = 1.8f; loop = true; return;
             }
         }
 
@@ -93,11 +94,12 @@ namespace CircusOfDeath.UI
             if (pose == _knightPose && !restart) return;
             _knightPose = pose;
 
-            string anim, still, caption; float fps; bool loop;
-            KnightDef(pose, out anim, out still, out caption, out fps, out loop);
+            string anim, still, caption; float seconds; bool loop;
+            KnightDef(pose, out anim, out still, out caption, out seconds, out loop);
             var frames = AnimLibrary.Get(anim);
             if (frames != null)
             {
+                float fps = frames.Length / seconds;
                 _knight.Caption.gameObject.SetActive(false);
                 // 장전은 끝나면 기본 자세로, 피격·성공은 마지막 프레임에서 멈춰 있다가 흐름이 Idle로 돌린다.
                 System.Action done = null;
