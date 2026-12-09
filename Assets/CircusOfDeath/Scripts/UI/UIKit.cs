@@ -19,6 +19,9 @@ namespace CircusOfDeath.UI
         public static readonly Color Wood = new Color(0.36f, 0.22f, 0.14f);
         public static readonly Color Good = new Color(0.36f, 0.62f, 0.34f);
         public static readonly Color Shadow = new Color(0f, 0f, 0f, 0.72f);
+        /// <summary>크림색 종이(ui_ticket) 위에 쓰는 글자색.</summary>
+        public static readonly Color PaperInk = new Color(0.2f, 0.11f, 0.08f);
+        public static readonly Color PaperMuted = new Color(0.36f, 0.25f, 0.19f);
     }
 
     /// <summary>
@@ -347,8 +350,9 @@ namespace CircusOfDeath.UI
             {
                 _holding = false;
                 _time = 0f;
-                if (OnProgress != null) OnProgress(0f);
+                // 발사를 먼저 알리고 게이지를 비운다 (조준 자세가 결과까지 이어지도록).
                 if (OnComplete != null) OnComplete();
+                if (OnProgress != null) OnProgress(0f);
             }
         }
     }

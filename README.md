@@ -41,6 +41,26 @@
 
 한글 폰트를 바꾸려면 `Assets/CircusOfDeath/Resources/Fonts/MainFont.ttf` 를 넣으세요.
 
+## 기사 애니메이션
+
+기사는 상황에 따라 5가지 동작을 합니다. 기본 대기, 약실에 총알을 넣을 때마다 장전, 방아쇠를 누르는 동안 총을 머리에 대고 긴장, 맞았을 때, 빈 격발·회피·불발 후 안도의 한숨입니다.
+`Resources/Art/anim_knight_idle|load|aim|hit|success.png` 스프라이트 시트를 넣으면 자동으로 잘라 재생합니다.
+정사각형이면 2x2, 3:2면 3x2로 자르고, `_0, _1 …` 낱장도 됩니다. 시트가 없으면 정지 이미지가 대신 나옵니다.
+프롬프트는 `docs/ART_PROMPTS.md` 의 7-1장에 있습니다.
+
+## 에디터 메뉴 (CircusOfDeath)
+
+| 메뉴 | 하는 일 |
+| --- | --- |
+| Create Main Scene | `Assets/CircusOfDeath/Scenes/Main.unity` 생성 + 빌드 설정 등록 |
+| Open Main Scene | Main 씬 열기 |
+| Reload Art Cache | 플레이 중 이미지를 바꿨을 때 다시 읽기 |
+| Debug / Capture All Screens | (플레이 중) 모든 화면과 기사 동작을 `Screenshots/` 에 저장 |
+| Debug / Screen: … | (플레이 중) 특정 화면으로 바로 이동 |
+| Debug / Knight: … | (플레이 중) 기사 동작 바로 재생 |
+
+로컬 Claude Code + Unity MCP로 씬을 만들고 텍스트를 정리하는 프롬프트는 `docs/CLAUDE_CODE_SCENE_UI.md` 에 있습니다.
+
 ## 폴더 구조
 
 ```
@@ -57,7 +77,9 @@ Assets/CircusOfDeath/
   Scripts/UI/        uGUI 화면 (전부 코드로 생성)
     GameBootstrap.cs   Play 시 자동 시작
     UIKit.cs           UI 생성 도우미, 아트 로더, 길게 누르기 버튼
-    GameController*.cs 화면별 코드 (지도 / 테이블·보스 / 보상·상점·분장실·가방)
+    GameController*.cs 화면별 코드 (지도 / 테이블·보스 / 보상·상점·분장실·가방 / 디버그)
+    SpriteAnim.cs      스프라이트 시트 애니메이션 (자동 자르기)
+  Scripts/Editor/    에디터 메뉴 (씬 생성, 디버그 이동, 전체 캡처)
   Resources/Art/     GPT로 만든 이미지를 넣는 곳
   Resources/Fonts/   MainFont.ttf (선택)
 docs/ART_PROMPTS.md  필요한 이미지 목록과 프롬프트

@@ -40,3 +40,6 @@ crashlytics-build.properties
 !/Tests~/**/*.csproj
 /Tests~/**/bin/
 /Tests~/**/obj/
+
+# Debug screenshots (CircusOfDeath/Debug/Capture All Screens)
+/Screenshots/

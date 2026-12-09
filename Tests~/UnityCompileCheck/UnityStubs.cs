@@ -59,7 +59,7 @@ namespace UnityEngine
 
     public static class Mathf
     {
-        public const float Deg2Rad = 0.0174533f, Rad2Deg = 57.29578f;
+        public const float Deg2Rad = 0.0174533f, Rad2Deg = 57.29578f, PI = 3.14159265f;
         public static float Sin(float f) => 0; public static float Cos(float f) => 0;
         public static float Atan2(float y, float x) => 0;
         public static float Min(float a, float b) => a; public static int Min(int a, int b) => a;
@@ -67,6 +67,20 @@ namespace UnityEngine
         public static float Clamp01(float v) => v;
         public static float Lerp(float a, float b, float t) => a;
         public static float Pow(float f, float p) => f;
+    }
+
+    public static class Debug
+    {
+        public static void Log(object m) { }
+        public static void LogWarning(object m) { }
+    }
+    public static class ScreenCapture { public static void CaptureScreenshot(string filename) { } }
+    public enum CameraClearFlags { Skybox, SolidColor, Depth, Nothing }
+    public class Camera : Behaviour
+    {
+        public CameraClearFlags clearFlags { get; set; }
+        public Color backgroundColor { get; set; }
+        public bool orthographic { get; set; }
     }
 
     public static class Time { public static float unscaledDeltaTime; public static float unscaledTime; }
@@ -106,6 +120,7 @@ namespace UnityEngine
 
     public class GameObject : Object
     {
+        public string tag { get; set; }
         public GameObject(string name) { }
         public GameObject(string name, params Type[] components) { }
         public Transform transform => null;
@@ -252,5 +267,43 @@ namespace UnityEngine.UI
         public Vector2 referenceResolution { get; set; }
         public ScreenMatchMode screenMatchMode { get; set; }
         public float matchWidthOrHeight { get; set; }
+    }
+}
+
+namespace UnityEngine.SceneManagement
+{
+    public struct Scene { }
+}
+
+namespace UnityEditor
+{
+    [System.AttributeUsage(System.AttributeTargets.Method)]
+    public class MenuItem : System.Attribute
+    {
+        public MenuItem(string path) { }
+        public MenuItem(string path, bool validate, int priority) { }
+    }
+    public static class EditorApplication { public static bool isPlaying => false; }
+    public static class AssetDatabase
+    {
+        public static bool IsValidFolder(string p) => true;
+        public static string CreateFolder(string parent, string name) => "";
+        public static void Refresh() { }
+    }
+    public class EditorBuildSettingsScene { public EditorBuildSettingsScene(string path, bool enabled) { } }
+    public static class EditorBuildSettings { public static EditorBuildSettingsScene[] scenes { get; set; } }
+}
+
+namespace UnityEditor.SceneManagement
+{
+    using UnityEngine.SceneManagement;
+    public enum NewSceneSetup { EmptyScene, DefaultGameObjects }
+    public enum NewSceneMode { Single, Additive }
+    public static class EditorSceneManager
+    {
+        public static bool SaveCurrentModifiedScenesIfUserWantsTo() => true;
+        public static Scene NewScene(NewSceneSetup setup, NewSceneMode mode) => new Scene();
+        public static bool SaveScene(Scene scene, string path) => true;
+        public static Scene OpenScene(string path) => new Scene();
     }
 }

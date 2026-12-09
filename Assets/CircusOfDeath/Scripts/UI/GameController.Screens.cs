@@ -34,20 +34,44 @@ namespace CircusOfDeath.UI
             return free && P.Equip(id);
         }
 
+        /// <summary>
+        /// 아이템 카드. ui_ticket 그림(크림색 종이)이 있으면 어두운 글자를 쓰고,
+        /// 위쪽 장식·아래쪽 절취선을 피해 안쪽에 배치한다.
+        /// </summary>
         private void ItemCard(Transform parent, int itemId, float x, float y, float w, float h, string buttonText, bool buttonEnabled, Action onButton)
         {
             var def = itemId >= 0 ? ItemDatabase.Get(itemId) : null;
             var card = UIKit.PanelAt(parent, "Card", x, y, w, h, Palette.Panel, "ui_ticket");
             card.raycastTarget = false;
+            bool paper = card.sprite != null;
+            Color title = paper ? Palette.PaperInk : Palette.Ink;
+            Color body = paper ? Palette.PaperMuted : Palette.Muted;
+            Color rarityColor = def != null ? (paper ? RarityColorOnPaper(def.Rarity) : RarityColor(def.Rarity)) : Palette.Good;
+
+            float top = paper ? h * 0.13f : 16f;     // 천막 장식 아래부터
+            float bottom = paper ? h * 0.09f : 0f;   // 절취선 위까지
+            float pad = paper ? w * 0.1f : 16f;
+
             string rarity = def != null ? ItemDatabase.RarityName(def.Rarity) + " · " + ItemDatabase.SlotName(def.Slot) : "소모품";
-            UIKit.LabelAt(card.transform, rarity, 20, 16, w - 40, 34, 22, def != null ? RarityColor(def.Rarity) : Palette.Good, TextAnchor.MiddleCenter);
+            UIKit.LabelAt(card.transform, rarity, pad, top, w - pad * 2, 30, 21, rarityColor, TextAnchor.MiddleCenter, FontStyle.Bold);
             string art = def != null ? def.ArtKey : "item_tonic";
-            float icon = Mathf.Min(170f, w - 80f);
-            UIKit.ArtSlot(card.transform, art, (w - icon) / 2f, 58, icon, icon, new Color(0.3f, 0.25f, 0.22f), def != null ? def.Name : "토닉");
-            UIKit.LabelAt(card.transform, def != null ? def.Name : "회복 토닉", 16, 70 + icon, w - 32, 48, 30, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.LabelAt(card.transform, def != null ? def.Description : "HP +" + Balance.TonicHeal, 16, 122 + icon, w - 32, 110, 23, Palette.Muted, TextAnchor.UpperCenter);
-            var b = UIKit.ButtonAt(card.transform, buttonText, 24, h - 88, w - 48, 66, onButton, Palette.Crimson, "ui_button", 26);
+            float icon = Mathf.Min(150f, w - pad * 2 - 20f);
+            UIKit.ArtSlot(card.transform, art, (w - icon) / 2f, top + 36, icon, icon, new Color(0.3f, 0.25f, 0.22f), def != null ? def.Name : "토닉");
+            UIKit.LabelAt(card.transform, def != null ? def.Name : "회복 토닉", pad, top + 42 + icon, w - pad * 2, 44, 28, title, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.LabelAt(card.transform, def != null ? def.Description : "HP +" + Balance.TonicHeal, pad, top + 88 + icon, w - pad * 2, 90, 21, body, TextAnchor.UpperCenter);
+            var b = UIKit.ButtonAt(card.transform, buttonText, pad, h - bottom - 76, w - pad * 2, 62, onButton, Palette.Crimson, "ui_button", 24);
             b.interactable = buttonEnabled;
+        }
+
+        private static Color RarityColorOnPaper(Rarity r)
+        {
+            switch (r)
+            {
+                case Rarity.Rare: return new Color(0.12f, 0.28f, 0.58f);
+                case Rarity.Legendary: return new Color(0.55f, 0.36f, 0.02f);
+                case Rarity.Cursed: return new Color(0.42f, 0.12f, 0.5f);
+                default: return new Color(0.38f, 0.26f, 0.2f);
+            }
         }
 
         // ------------------------------------------------------------------ reward

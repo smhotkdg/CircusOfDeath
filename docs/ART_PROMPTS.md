@@ -337,6 +337,72 @@ A full-frame 16:9 vignette overlay, pure black fading to fully transparent towar
 
 ---
 
+## 7-1. 기사 애니메이션 (스프라이트 시트, 투명)
+
+기사 동작 5가지는 **한 장에 프레임 여러 개를 격자로 그린 시트**로 만듭니다.
+`Resources/Art/` 에 아래 파일 이름으로 넣으면 코드가 비율을 보고 자동으로 잘라 재생합니다.
+시트가 없으면 지금처럼 정지 이미지(`char_knight_*`)가 대신 나옵니다.
+
+| 파일 | 동작 | 언제 | 격자 | 재생 |
+| --- | --- | --- | --- | --- |
+| `anim_knight_idle` | 숨 쉬며 대기 | 기본 | 2x2 (1024x1024) | 6fps 반복 |
+| `anim_knight_load` | 총알을 집어 실린더에 밀어 넣기 | 약실에 총알을 넣을 **때마다** | 2x2 (1024x1024) | 12fps 1회 후 대기 |
+| `anim_knight_aim` | 총을 투구 옆머리에 대고 떨며 긴장 | 방아쇠 버튼을 누르는 동안 | 2x2 (1024x1024) | 8fps 반복 |
+| `anim_knight_hit` | 색종이·연기에 튕겨 나감 | 맞았을 때 | 2x2 (1024x1024) | 10fps 1회, 마지막 프레임 유지 |
+| `anim_knight_success` | 총을 내리고 크게 한숨 | 빈 격발·회피·불발 | 2x2 (1024x1024) | 8fps 1회, 마지막 프레임 유지 |
+
+**격자 규칙(코드가 자동으로 자르는 방식)**
+- 정사각형 이미지 → 2x2 = 4프레임
+- 가로 3:2 이미지(1536x1024) → 3x2 = 6프레임 (더 부드럽게 하고 싶을 때)
+- 순서: 왼쪽 위 → 오른쪽 → 아랫줄
+- 낱장으로 쓰고 싶으면 `anim_knight_load_0.png`, `_1`, `_2` … 처럼 번호를 붙여 넣어도 됩니다(이 방식이 우선).
+
+**작업 팁**
+- 같은 대화창에서 `char_knight_idle.png` 를 **참고 이미지로 첨부**하고 시작하세요. 프롬프트에 디자인 묘사도 넣어 두었습니다.
+- 프레임끼리 크기·위치가 어긋나면 "keep the stool and the character at exactly the same size and position in every cell" 를 다시 강조해서 재생성하세요.
+- 프레임 수가 적어도 괜찮습니다. 게임 쪽에서 4프레임 + 짧은 튕김 효과로 충분히 살아납니다.
+
+### 공통 문장 (모든 기사 애니메이션 프롬프트에 포함)
+
+```
+Character (match the attached reference exactly): a knight in dented bronze plate armor, closed visor helmet with a large red feather plume, red-and-yellow striped harlequin tabard with gold tassels, tattered red cape with a green patch, seated on a small wooden stool, facing right, three-quarter view.
+Sprite sheet layout: 2 by 2 grid of 4 animation frames, each frame fills exactly one quarter of the image, the character centered in its cell at the same size and the same position in every cell, the stool at the same height in every cell, nothing crossing cell borders, no grid lines, no borders, no numbers, no text. Frames read left to right, top to bottom. Transparent background, PNG.
+```
+
+아래 프롬프트의 `[Style]` 에는 0장의 공통 스타일 문구, `[Character + Layout]` 에는 위 문장을 넣으세요.
+
+**anim_knight_idle — 숨 쉬며 대기 (반복)**
+```
+[Style]. [Character + Layout]. Idle breathing loop: frame 1 neutral, hands resting on knees; frame 2 chest and shoulders rise slightly, plume sways right; frame 3 fully inhaled, plume tip curls; frame 4 shoulders settle back down, plume sways left. Very small movements so the loop is smooth.
+```
+
+**anim_knight_load — 총알을 실린더에 밀어 넣기 (총알 1발마다 1회)**
+```
+[Style]. [Character + Layout]. The knight holds an antique revolver in his left gauntlet with the cylinder swung open toward the viewer. Frame 1: his right hand picks a single brass bullet from a small pouch on his belt; frame 2: he lifts the bullet up to the open cylinder, looking down at it; frame 3: he pushes the bullet into a chamber with his thumb, the bullet half inside; frame 4: the bullet is fully seated, his thumb taps the cylinder with a tiny metallic glint. The revolver stays in the same place in every frame.
+```
+
+**anim_knight_aim — 총을 머리에 대고 긴장 (누르는 동안 반복)**
+```
+[Style]. [Character + Layout]. Russian roulette tension loop: the knight presses the muzzle of the closed revolver against the right side of his helmet, finger on the trigger, his other hand gripping his knee. Frame 1: frozen, shoulders hunched; frame 2: the gun hand trembles slightly, sweat drops fly from the helmet; frame 3: he squeezes his knee harder, plume droops; frame 4: a small shiver, sweat drops again. Comic and theatrical, not gory, no blood.
+```
+> 이미지 모델이 '머리에 총'을 거절하면 `presses the muzzle against the side of his helmet` 를 `holds the revolver raised right beside his helmet, finger on the trigger` 로 바꿔 보세요.
+
+**anim_knight_hit — 맞았을 때 (1회)**
+```
+[Style]. [Character + Layout]. Getting hit on stage, theatrical and comic, no blood: frame 1: a burst of confetti and white stage smoke explodes beside his helmet, he flinches; frame 2: he is knocked backward on the stool, legs kicking up, the revolver flying out of his hand; frame 3: he wobbles back down onto the stool, helmet tilted, plume bent; frame 4: he sits dazed with cartoon dizzy stars circling the helmet and confetti settling.
+```
+
+**anim_knight_success — 안도의 한숨 (1회)**
+```
+[Style]. [Character + Layout]. Relief after surviving an empty click: frame 1: the knight slowly lowers the revolver from the side of his helmet; frame 2: he lets out a huge sigh, a big puff of breath bursts from the visor; frame 3: he slumps back on the stool, arms hanging loose, the revolver resting on his knee; frame 4: he wipes the front of his visor with the back of his gauntlet, shoulders relaxed.
+```
+
+### 아직 없는 이미지
+
+- `revolver_cylinder` (6장 참고): 지금은 회색 상자로 보입니다. 이 한 장이 있으면 테이블 화면이 훨씬 살아납니다.
+
+---
+
 ## 8. 폰트 (선택)
 
 한글이 깨지거나 밋밋하면 한글 TTF/OTF 하나를 `Assets/CircusOfDeath/Resources/Fonts/MainFont.ttf` 이름으로 넣으세요.

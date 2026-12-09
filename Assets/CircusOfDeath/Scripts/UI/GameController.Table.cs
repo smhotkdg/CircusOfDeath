@@ -44,6 +44,8 @@ namespace CircusOfDeath.UI
         private TableSession _table;
         private DuelSession _duel;
         private ArtView _knight, _rightSide;
+        private SpriteAnimator _knightAnim;
+        private KnightPose _knightPose;
         private Text _oddsMain, _oddsSub, _goalText, _message, _insightText, _turnText, _dealerHpText, _tips;
         private readonly List<Image> _heatBulbs = new List<Image>();
         private readonly List<Image> _chambers = new List<Image>();
@@ -56,6 +58,81 @@ namespace CircusOfDeath.UI
         private Revolver CurrentRevolver { get { return _table != null ? _table.Revolver : (_duel != null ? _duel.Revolver : null); } }
 
         private float ChamberStep { get { return 360f / CurrentRevolver.ChamberCount; } }
+
+        // ------------------------------------------------------------------ knight animation
+
+        /// <summary>
+        /// 기사 동작 5가지. 애니메이션 시트(anim_knight_*)가 있으면 재생하고,
+        /// 없으면 정지 이미지(char_knight_*)로 대신한다.
+        /// </summary>
+        private enum KnightPose { Idle, Load, Aim, Hit, Success }
+
+        private static void KnightDef(KnightPose pose, out string anim, out string still, out string caption, out float fps, out bool loop)
+        {
+            switch (pose)
+            {
+                case KnightPose.Load:
+                    anim = "anim_knight_load"; still = "char_knight_idle"; caption = "기사 (장전)"; fps = 12f; loop = false; return;
+                case KnightPose.Aim:
+                    anim = "anim_knight_aim"; still = "char_knight_nervous"; caption = "기사 (조준·긴장)"; fps = 8f; loop = true; return;
+                case KnightPose.Hit:
+                    anim = "anim_knight_hit"; still = "char_knight_hit"; caption = "기사 (피격)"; fps = 10f; loop = false; return;
+                case KnightPose.Success:
+                    anim = "anim_knight_success"; still = "char_knight_relief"; caption = "기사 (안도)"; fps = 8f; loop = false; return;
+                default:
+                    anim = "anim_knight_idle"; still = "char_knight_idle"; caption = "기사"; fps = 6f; loop = true; return;
+            }
+        }
+
+        /// <param name="restart">같은 동작이라도 처음부터 다시 재생 (총알을 넣을 때마다).</param>
+        private void SetKnight(KnightPose pose, bool restart = false)
+        {
+            if (_knight == null) return;
+            if (pose == _knightPose && !restart) return;
+            _knightPose = pose;
+
+            string anim, still, caption; float fps; bool loop;
+            KnightDef(pose, out anim, out still, out caption, out fps, out loop);
+            var frames = AnimLibrary.Get(anim);
+            if (frames != null)
+            {
+                _knight.Caption.gameObject.SetActive(false);
+                // 장전은 끝나면 기본 자세로, 피격·성공은 마지막 프레임에서 멈춰 있다가 흐름이 Idle로 돌린다.
+                System.Action done = null;
+                if (pose == KnightPose.Load) done = () => { if (_knightPose == KnightPose.Load) SetKnight(KnightPose.Idle); };
+                _knightAnim.Play(frames, fps, loop, done);
+            }
+            else
+            {
+                _knightAnim.Stop();
+                _knight.Set(still, caption);
+                if (pose == KnightPose.Load || pose == KnightPose.Hit || pose == KnightPose.Success)
+                    StartCoroutine(Punch(_knight.Image.rectTransform, pose == KnightPose.Hit ? 0.12f : 0.06f));
+                if (pose == KnightPose.Load)
+                    StartCoroutine(ReturnToIdleAfter(0.35f, KnightPose.Load));
+            }
+        }
+
+        private IEnumerator ReturnToIdleAfter(float seconds, KnightPose from)
+        {
+            yield return new WaitForSecondsRealtime(seconds);
+            if (_knightPose == from) SetKnight(KnightPose.Idle);
+        }
+
+        /// <summary>정지 이미지만 있을 때 움직임을 대신하는 짧은 크기 튕김.</summary>
+        private IEnumerator Punch(RectTransform target, float amount)
+        {
+            float t = 0f;
+            while (t < 0.25f && target != null)
+            {
+                t += Time.unscaledDeltaTime;
+                float k = Mathf.Sin(Mathf.Clamp01(t / 0.25f) * Mathf.PI);
+                float sc = 1f + amount * k;
+                target.localScale = new Vector3(sc, sc, 1f);
+                yield return null;
+            }
+            if (target != null) target.localScale = Vector3.one;
+        }
 
         // ------------------------------------------------------------------ build
 
@@ -73,7 +150,7 @@ namespace CircusOfDeath.UI
 
         private void ShowDuel()
         {
-            _tableNode = _run.Current;
+            _tableNode = _run.Current ?? FirstNode(NodeType.Boss);
             _table = null;
             _duel = _run.StartDuel();
             BuildTableView(true);
@@ -119,7 +196,9 @@ namespace CircusOfDeath.UI
 
             // 무대: 기사(왼쪽), 관객 또는 광대(오른쪽), 탁자
             _knight = NewArtView(s, 220, 300, 420, 500, new Color(0.25f, 0.25f, 0.3f));
-            _knight.Set("char_knight_idle", "기사");
+            _knightAnim = _knight.Image.gameObject.AddComponent<SpriteAnimator>();
+            _knightPose = KnightPose.Hit; // 강제로 다시 그리게
+            SetKnight(KnightPose.Idle);
             if (duel)
             {
                 _rightSide = NewArtView(s, 1260, 300, 420, 500, new Color(0.45f, 0.1f, 0.15f));
@@ -352,7 +431,9 @@ namespace CircusOfDeath.UI
         private void OnChamberClicked(int index)
         {
             if (_busy || _table == null) return;
-            if (_table.ToggleChamber(index)) RefreshTable();
+            if (!_table.ToggleChamber(index)) return;
+            if (_table.Revolver.HasBullet(index)) SetKnight(KnightPose.Load, true); // 넣을 때마다 장전 모션
+            RefreshTable();
         }
 
         private void OnCloseAndSpin()
@@ -407,8 +488,8 @@ namespace CircusOfDeath.UI
         private void OnHoldProgress(float p)
         {
             SetVignette(p);
-            if (p > 0f) _knight.Set("char_knight_nervous", "기사 (긴장)");
-            else if (!_busy) _knight.Set("char_knight_idle", "기사");
+            if (p > 0f) SetKnight(KnightPose.Aim);
+            else if (!_busy) SetKnight(KnightPose.Idle);
             if (_holdFill != null) UIKit.SetBar(_holdFill, p);
             float s = 1f + p * 0.04f;
             if (_cylinder != null) _cylinder.parent.localScale = new Vector3(s, s, 1f);
@@ -465,22 +546,22 @@ namespace CircusOfDeath.UI
             switch (r.Outcome)
             {
                 case ShotOutcome.Safe:
-                    _knight.Set("char_knight_relief", "기사 (안도)");
+                    SetKnight(KnightPose.Success);
                     if (r.Gold > 0 || r.Exp > 0)
                         SetMessage(string.Format("딸깍! 빈 약실.  {0}골드 +{1} · EXP +{2}", pendingEncore ? "보류 " : "", r.Gold, r.Exp));
                     else SetMessage("딸깍! 빈 약실.");
                     StartCoroutine(Flash(new Color(1f, 0.85f, 0.3f, 0.18f), 0.35f));
                     break;
                 case ShotOutcome.Dodge:
-                    _knight.Set("char_knight_relief", "기사 (안도)");
+                    SetKnight(KnightPose.Success);
                     SetMessage("회피! 총알이 빗나갔다.");
                     break;
                 case ShotOutcome.Misfire:
-                    _knight.Set("char_knight_relief", "기사 (안도)");
+                    SetKnight(KnightPose.Success);
                     SetMessage("불발! 총알이 터지지 않았다.");
                     break;
                 default:
-                    _knight.Set("char_knight_hit", "기사 (피격)");
+                    SetKnight(KnightPose.Hit);
                     string text = (r.Crit ? "치명타! " : "탕! ") + "HP -" + r.Damage;
                     if (r.GoldLost > 0) text += " · 골드 -" + r.GoldLost;
                     SetMessage(text);
@@ -523,7 +604,7 @@ namespace CircusOfDeath.UI
                 SetMessage("규칙: 매번 회전. 실린더가 다시 돈다…");
                 yield return SpinRoutine(_table.Revolver.Current, 0.6f, null);
             }
-            _knight.Set("char_knight_idle", "기사");
+            SetKnight(KnightPose.Idle);
             _busy = false;
             RefreshTable();
             if (r.GoalReached) OpenGoalChoice();
@@ -580,7 +661,7 @@ namespace CircusOfDeath.UI
                 _busy = true;
                 yield return new WaitForSecondsRealtime(0.6f);
             }
-            _knight.Set("char_knight_idle", "기사");
+            SetKnight(KnightPose.Idle);
             yield return DealerRoutine();
         }
 
