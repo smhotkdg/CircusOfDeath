@@ -16,7 +16,7 @@ namespace UnityEngine
     }
 
     public struct Vector2
-    {
+    { public static Vector2 Lerp(Vector2 a, Vector2 b, float t) => a;
         public float x, y;
         public Vector2(float x, float y) { this.x = x; this.y = y; }
         public static Vector2 zero => new Vector2(0, 0);
@@ -44,7 +44,10 @@ namespace UnityEngine
     {
         public Rect(float x, float y, float w, float h) { }
         public Vector2 size => new Vector2();
+        public float x => 0; public float y => 0; public float width => 0; public float height => 0;
     }
+    public struct Vector4 { public Vector4(float x, float y, float z, float w) { } public static Vector4 zero => new Vector4(); }
+    public enum SpriteMeshType { FullRect, Tight }
 
     public struct Color
     {
@@ -53,12 +56,14 @@ namespace UnityEngine
         public Color(float r, float g, float b, float a) { this.r = r; this.g = g; this.b = b; this.a = a; }
         public static Color white => new Color(1, 1, 1);
         public static Color black => new Color(0, 0, 0);
+        public static Color clear => new Color(0, 0, 0, 0);
+        public static Color Lerp(Color a, Color b, float t) => a;
         public static Color operator *(Color c, float d) => c;
         public static Color operator +(Color a, Color b) => a;
     }
 
     public static class Mathf
-    { public static float Abs(float v) => v < 0 ? -v : v;
+    { public static float Clamp(float v, float a, float b) => v; public static int Clamp(int v, int a, int b) => v; public static float Round(float v) => v; public static int RoundToInt(float v) => 0; public static float Abs(float v) => v < 0 ? -v : v;
         public const float Deg2Rad = 0.0174533f, Rad2Deg = 57.29578f, PI = 3.14159265f;
         public static float Sin(float f) => 0; public static float Cos(float f) => 0;
         public static float Atan2(float y, float x) => 0;
@@ -117,6 +122,7 @@ namespace UnityEngine
     {
         public Coroutine StartCoroutine(IEnumerator routine) => null;
         public void StopAllCoroutines() { }
+        public void StopCoroutine(Coroutine c) { }
     }
 
     public class GameObject : Object
@@ -129,10 +135,11 @@ namespace UnityEngine
         public Component AddComponent(Type t) => null;
         public T GetComponent<T>() => default(T);
         public void SetActive(bool value) { }
+        public bool activeSelf => true;
     }
 
     public class Transform : Component, IEnumerable
-    { public void Rotate(float x, float y, float z) { }
+    { public void Rotate(float x, float y, float z) { } public void SetAsLastSibling() { } public void SetAsFirstSibling() { }
         public Transform parent => null;
         public int childCount => 0;
         public Transform GetChild(int i) => null;
@@ -171,6 +178,11 @@ namespace UnityEngine
     public class Sprite : Object
     {
         public static Sprite Create(Texture2D t, Rect r, Vector2 pivot, float ppu) => null;
+        public static Sprite Create(Texture2D t, Rect r, Vector2 pivot, float ppu, uint extrude, SpriteMeshType m, Vector4 border) => null;
+        public static Sprite Create(Texture2D t, Rect r, Vector2 pivot, float ppu, uint extrude, SpriteMeshType m) => null;
+        public Rect rect => new Rect();
+        public Texture2D texture => null;
+        public Vector4 border => new Vector4();
     }
     public class Font : Object
     {
@@ -232,6 +244,10 @@ namespace UnityEngine.UI
     {
         public Sprite sprite { get; set; }
         public bool preserveAspect { get; set; }
+        public Type type { get; set; }
+        public float pixelsPerUnitMultiplier { get; set; }
+        public float fillAmount { get; set; }
+        public enum Type { Simple, Sliced, Tiled, Filled }
     }
     public class Text : MaskableGraphic
     {

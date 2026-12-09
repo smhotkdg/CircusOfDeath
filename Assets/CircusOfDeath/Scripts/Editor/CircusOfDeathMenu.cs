@@ -98,6 +98,13 @@ namespace CircusOfDeath.EditorTools
             if (game != null) game.DebugCaptureAll(ScreenshotFolder);
         }
 
+        [MenuItem("CircusOfDeath/Debug/Capture Knight Poses", false, 101)]
+        public static void CapturePoses()
+        {
+            var game = Game();
+            if (game != null) game.DebugCapturePoses(ScreenshotFolder);
+        }
+
         [MenuItem("CircusOfDeath/Debug/Screen: Title", false, 200)] public static void GoTitle() { Go("title"); }
         [MenuItem("CircusOfDeath/Debug/Screen: Map", false, 201)] public static void GoMap() { Go("map"); }
         [MenuItem("CircusOfDeath/Debug/Screen: Table (Loading)", false, 202)] public static void GoTable() { Go("table"); }

@@ -86,10 +86,17 @@ namespace CircusOfDeath.UI
             {
                 case "load": SetKnight(KnightPose.Load, true); break;
                 case "aim": SetKnight(KnightPose.Aim, true); break;
-                case "hit": SetKnight(KnightPose.Hit, true); break;
-                case "success": SetKnight(KnightPose.Success, true); break;
+                case "hit": SetKnight(KnightPose.Aim, true); SetKnight(KnightPose.Hit, true); break;   // 총이 날아가는 연출까지 보이게
+                case "success": SetKnight(KnightPose.Aim, true); SetKnight(KnightPose.Success, true); break;
                 default: SetKnight(KnightPose.Idle, true); break;
             }
+        }
+
+        /// <summary>기사 동작만 빠르게 캡처: folder/pose_*.png (총 위치 맞출 때).</summary>
+        public void DebugCapturePoses(string folder)
+        {
+            var runner = new GameObject("CaptureRunner").AddComponent<DebugCaptureRunner>();
+            runner.Begin(this, folder, true);
         }
 
         /// <summary>모든 화면을 차례로 띄우며 folder/NN_name.png 로 저장 (프로젝트 폴더 기준).</summary>
@@ -106,15 +113,15 @@ namespace CircusOfDeath.UI
     /// </summary>
     public class DebugCaptureRunner : MonoBehaviour
 {
-        public void Begin(GameController game, string folder)
+        public void Begin(GameController game, string folder, bool posesOnly = false)
         {
-            StartCoroutine(Run(game, folder));
+            StartCoroutine(Run(game, folder, posesOnly));
         }
 
-        private IEnumerator Run(GameController game, string folder)
+        private IEnumerator Run(GameController game, string folder, bool posesOnly)
         {
             System.IO.Directory.CreateDirectory(folder);
-            for (int i = 0; i < GameController.DebugScreens.Length; i++)
+            for (int i = 0; !posesOnly && i < GameController.DebugScreens.Length; i++)
             {
                 game.DebugGoto(GameController.DebugScreens[i]);
                 yield return new WaitForSecondsRealtime(0.6f);
@@ -128,7 +135,8 @@ namespace CircusOfDeath.UI
             foreach (var pose in poses)
             {
                 game.DebugKnightPose(pose);
-                yield return new WaitForSecondsRealtime(0.25f);
+                // 피격·안도는 총이 움직이기 시작한 순간을 찍는다
+                yield return new WaitForSecondsRealtime(pose == "hit" || pose == "success" ? 0.15f : 0.25f);
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(folder, "pose_" + pose + ".png"));
                 yield return new WaitForSecondsRealtime(0.4f);
             }

@@ -68,6 +68,9 @@ namespace CircusOfDeath.UI
         /// 없으면 정지 이미지(char_knight_*)로 대신한다.
         /// </summary>
         private Tremble _knightTremble;
+        private Image _gunHand;          // 기사 그림 위에 겹치는 총을 쥔 손 (prop_gun_hand)
+        private Coroutine _gunRoutine;
+        private float _gunTension;
 
         private enum KnightPose { Idle, Load, Aim, Hit, Success }
 
@@ -94,7 +97,9 @@ namespace CircusOfDeath.UI
         {
             if (_knight == null) return;
             if (pose == _knightPose && !restart) return;
+            var prevPose = _knightPose;
             _knightPose = pose;
+            UpdateGunHand(prevPose, pose);
 
             string anim, still, caption; float seconds; bool loop;
             KnightDef(pose, out anim, out still, out caption, out seconds, out loop);
@@ -193,6 +198,7 @@ namespace CircusOfDeath.UI
             _knight = NewArtView(s, 220, 300, 420, 500, new Color(0.25f, 0.25f, 0.3f));
             _knightAnim = _knight.Image.gameObject.AddComponent<SpriteAnimator>();
             _knightTremble = _knight.Image.gameObject.AddComponent<Tremble>();
+            BuildGunHand();
             _knightPose = KnightPose.Hit; // 강제로 다시 그리게
             SetKnight(KnightPose.Idle);
             if (duel)
@@ -554,6 +560,7 @@ namespace CircusOfDeath.UI
             float beat = p > 0f ? 0.85f + 0.15f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * (4f + p * 6f))) : 0f;
             SetVignette(p * beat);
             if (_knightTremble != null) _knightTremble.Amount = p;
+            _gunTension = p;
             if (p > 0f) SetKnight(KnightPose.Aim);
             else if (!_busy) SetKnight(KnightPose.Idle);
             if (_holdFill != null) UIKit.SetBar(_holdFill, p);
@@ -605,6 +612,125 @@ namespace CircusOfDeath.UI
                 yield return null;
             }
             SetCylinderAngle(rev.Current * ChamberStep);
+        }
+
+        // ------------------------------------------------------------------ gun hand layer
+
+        private const string GunHandArt = "prop_gun_hand";
+
+        private void BuildGunHand()
+        {
+            _gunRoutine = null;
+            var img = UIKit.Panel(_knight.Image.transform, "GunHand", Color.white);
+            img.raycastTarget = false;
+            img.preserveAspect = true;
+            UIKit.ApplyArt(img, GunHandArt, Color.clear, true);
+            _gunHand = img.sprite != null ? img : null;
+            if (_gunHand == null) { Destroy(img.gameObject); return; }
+            ResetGunHand();
+            _gunHand.gameObject.SetActive(false);
+        }
+
+        /// <summary>KnightRig 값으로 손 위치·크기·각도를 처음 상태로.</summary>
+        private void ResetGunHand()
+        {
+            if (_gunHand == null) return;
+            var rt = _gunHand.rectTransform;
+            var sp = _gunHand.sprite;
+            float aspect = sp != null && sp.rect.height > 0 ? sp.rect.width / sp.rect.height : 1f;
+            var parent = (RectTransform)_knight.Image.transform;
+            float pw = parent.rect.width > 1f ? parent.rect.width : 420f;
+            float w = pw * KnightRig.Width;
+            rt.anchorMin = rt.anchorMax = new Vector2(KnightRig.HandX, 1f - KnightRig.HandY);
+            rt.pivot = KnightRig.Pivot;
+            rt.sizeDelta = new Vector2(w, w / aspect);
+            rt.anchoredPosition = Vector2.zero;
+            rt.localScale = new Vector3(KnightRig.FlipX ? -1f : 1f, 1f, 1f);
+            rt.localRotation = Quaternion.Euler(0f, 0f, KnightRig.Angle);
+            var c = _gunHand.color; c.a = 1f; _gunHand.color = c;
+            _gunHand.transform.SetAsLastSibling();
+        }
+
+        private void UpdateGunHand(KnightPose from, KnightPose to)
+        {
+            if (_gunHand == null) return;
+            if (_gunRoutine != null) { StopCoroutine(_gunRoutine); _gunRoutine = null; }
+            switch (to)
+            {
+                case KnightPose.Aim:
+                    ResetGunHand();
+                    _gunHand.gameObject.SetActive(true);
+                    _gunRoutine = StartCoroutine(GunShakeRoutine());
+                    break;
+                case KnightPose.Hit:
+                    if (from == KnightPose.Aim || _gunHand.gameObject.activeSelf)
+                        _gunRoutine = StartCoroutine(GunFlyRoutine());
+                    else _gunHand.gameObject.SetActive(false);
+                    break;
+                case KnightPose.Success:
+                    if (from == KnightPose.Aim || _gunHand.gameObject.activeSelf)
+                        _gunRoutine = StartCoroutine(GunLowerRoutine());
+                    else _gunHand.gameObject.SetActive(false);
+                    break;
+                default:
+                    _gunHand.gameObject.SetActive(false);
+                    break;
+            }
+        }
+
+        /// <summary>누르고 있는 동안 손이 떨린다 (_gunTension 0~1).</summary>
+        private IEnumerator GunShakeRoutine()
+        {
+            var rt = _gunHand.rectTransform;
+            while (_gunHand != null && _knightPose == KnightPose.Aim)
+            {
+                float d = KnightRig.ShakeDegrees * (0.3f + _gunTension);
+                rt.localRotation = Quaternion.Euler(0f, 0f, KnightRig.Angle + UnityEngine.Random.Range(-d, d));
+                rt.anchoredPosition = new Vector2(UnityEngine.Random.Range(-1.5f, 1.5f), UnityEngine.Random.Range(-1.5f, 1.5f)) * (0.5f + _gunTension);
+                yield return null;
+            }
+        }
+
+        /// <summary>맞았을 때: 총이 손에서 튕겨 나가며 돌다가 사라진다.</summary>
+        private IEnumerator GunFlyRoutine()
+        {
+            var rt = _gunHand.rectTransform;
+            Vector2 v = new Vector2(420f, 520f);
+            float spin = 900f, t = 0f, dur = 0.8f;
+            while (_gunHand != null && t < dur)
+            {
+                float dt = Time.unscaledDeltaTime;
+                t += dt;
+                v.y -= 1600f * dt;
+                rt.anchoredPosition += v * dt;
+                rt.Rotate(0f, 0f, -spin * dt);
+                var c = _gunHand.color; c.a = Mathf.Clamp01(1f - (t - dur * 0.5f) / (dur * 0.5f)); _gunHand.color = c;
+                yield return null;
+            }
+            if (_gunHand != null) _gunHand.gameObject.SetActive(false);
+            _gunRoutine = null;
+        }
+
+        /// <summary>빈 약실: 힘이 빠지며 손이 무릎 쪽으로 내려가고 사라진다.</summary>
+        private IEnumerator GunLowerRoutine()
+        {
+            var rt = _gunHand.rectTransform;
+            Vector2 start = rt.anchoredPosition;
+            float parentH = ((RectTransform)_knight.Image.transform).rect.height;
+            Vector2 end = start + new Vector2(30f, -(parentH > 1f ? parentH : 500f) * 0.38f);
+            float t = 0f, dur = 0.55f;
+            while (_gunHand != null && t < dur)
+            {
+                t += Time.unscaledDeltaTime;
+                float k = Mathf.Clamp01(t / dur);
+                float e = k * k * (3f - 2f * k);
+                rt.anchoredPosition = Vector2.Lerp(start, end, e);
+                rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(KnightRig.Angle, KnightRig.Angle + 70f, e));
+                var c = _gunHand.color; c.a = 1f - Mathf.Clamp01((k - 0.6f) / 0.4f); _gunHand.color = c;
+                yield return null;
+            }
+            if (_gunHand != null) _gunHand.gameObject.SetActive(false);
+            _gunRoutine = null;
         }
 
         /// <summary>무대 장치가 터진 것처럼 색종이를 흩뿌린다 (stage 좌표, 위가 0).</summary>

@@ -347,7 +347,7 @@ A full-frame 16:9 vignette overlay, pure black fading to fully transparent towar
 | --- | --- | --- | --- | --- |
 | 대기 | `anim_knight_idle_1`, `_2` | `anim_knight_idle` | 1.8초 반복 | 기본 |
 | 장전 | `anim_knight_load_1`, `_2` | `anim_knight_load` (8프레임 권장) | 0.45초 1회 | 약실에 총알을 넣을 때마다 |
-| 긴장 | `anim_knight_aim_1`, `_2` | `anim_knight_aim` | 1.2초 반복 | 방아쇠 버튼을 누르는 동안 |
+| 조준 긴장 | `anim_knight_aim_1`, `_2` | `anim_knight_aim` | 1.2초 반복 | 방아쇠 버튼을 누르는 동안 |
 | 충격 | `anim_knight_hit_1`, `_2` | `anim_knight_hit` | 0.9초 1회 | 맞았을 때 |
 | 안도 | `anim_knight_success_1`, `_2` | `anim_knight_success` | 1.0초 1회 | 빈 격발·회피·불발 |
 
@@ -355,7 +355,7 @@ A full-frame 16:9 vignette overlay, pure black fading to fully transparent towar
 
 ### 그림과 연출의 역할 나누기
 
-**그림에는 총을 사람에게 겨누거나 쏘는 장면을 넣지 않습니다.** 이미지 모델이 거절하는 내용이라, 표현만 바꿔 다시 요청하지 않습니다.
+몸 그림은 주먹을 투구 옆에 든 자세까지만 그리고, 총을 쥔 손(`prop_gun_hand`)은 Unity에서 그 위에 겹칩니다.
 "방아쇠를 당기는 순간"은 게임 화면 연출이 맡습니다. 코드에 이미 들어가 있습니다.
 
 - 방아쇠를 누르는 동안: 화면 가장자리가 심장 박동처럼 붉게 뛰고, 실린더가 커지고, 기사 그림이 점점 세게 떨립니다.
@@ -398,38 +398,10 @@ Sprite sheet layout: 4 columns by 2 rows = 8 animation frames on a 1536x1024 lan
 [Style]. [Common]. Loading one cartridge into an antique revolver, 8 frames, like a careful craftsman. He holds the revolver in his left gauntlet low in his lap, barrel pointing down at the floor, the cylinder swung out and turned toward the viewer so the chambers are visible; the revolver stays in the same place in every frame. Frame 1: he looks down at the open cylinder; frame 2: his right hand reaches to a small leather pouch on his belt; frame 3: he pinches a single shiny brass cartridge; frame 4: he lifts it up; frame 5: he lines it up with an empty chamber; frame 6: it slides halfway in; frame 7: his thumb pushes it fully in; frame 8: his thumb taps the cylinder, a tiny metallic glint.
 ```
 
-**③ 긴장 `anim_knight_aim` — 무릎을 움켜쥐고 떨기 (방아쇠 버튼을 누르는 동안 반복)**
+**③ 긴장 · ④ 피격 · ⑤ 안도 → `docs/KNIGHT_GUN_PROMPTS.md`**
 
-시트 1 (`anim_knight_aim_1`)
-```
-[Style]. [Common]. Nervous suspense loop, frames 1-8 of 16, comic stage fright. The revolver is set down on the stool beside him, out of his hands. Both gauntlets grip his knees tightly, back stiff, helmet tucked down between hunched shoulders. Frame 1 frozen and stiff; frames 2-3 his whole body trembles slightly; frame 4 his shoulders hunch higher; frames 5-6 cartoon sweat drops pop off the helmet; frame 7 his fingers squeeze his knees harder; frame 8 a shiver runs through his body, plume quivering.
-```
-시트 2 (`anim_knight_aim_2`)
-```
-[Style]. [Common]. Nervous suspense loop, frames 9-16 of 16, continuing from the attached first sheet. Frames 9-10 he gulps, the helmet bobs; frames 11-12 the plume droops, his knees knock together; frames 13-14 more sweat drops, he peeks sideways through the visor slit; frames 15-16 he settles back into exactly the pose of frame 1 so the loop is seamless.
-```
-
-**④ 충격 `anim_knight_hit` — 무대 장치가 터져 휘청 (1회)**
-
-시트 1 (`anim_knight_hit_1`)
-```
-[Style]. [Common]. Startled by a circus stage gag, frames 1-8 of 16, slapstick, no injury. Frame 1: the nervous pose, gripping his knees; frame 2: a big puff of white stage smoke and a burst of confetti pops right next to his helmet like a party popper; frames 3-4: the burst grows, his helmet jerks back in surprise; frames 5-6: he flails backward on the stool, legs kicking up; frame 7: the stool tips back on two legs; frame 8: he is at the farthest tilt, arms windmilling, plume bent.
-```
-시트 2 (`anim_knight_hit_2`)
-```
-[Style]. [Common]. Startled by a circus stage gag, frames 9-16 of 16, continuing from the attached first sheet, slapstick, no injury. Frames 9-11: the stool wobbles back down onto four legs; frames 12-13: he sits slumped and dazed, helmet tilted, smoke drifting away; frames 14-16: cartoon dizzy stars circle his helmet while confetti settles on his shoulders.
-```
-
-**⑤ 안도 `anim_knight_success` — 긴장이 풀리며 한숨 (1회)**
-
-시트 1 (`anim_knight_success_1`)
-```
-[Style]. [Common]. Relief, frames 1-8 of 16. Frame 1: the nervous pose, gripping his knees, body stiff; frame 2: a tiny sparkle of surprise above his helmet; frame 3: he freezes, peeking up; frame 4: his shoulders drop; frames 5-6: his grip on his knees loosens, hands slide off; frame 7: his arms hang loose; frame 8: he lets out a huge sigh, a big puff of breath bursts from the visor.
-```
-시트 2 (`anim_knight_success_2`)
-```
-[Style]. [Common]. Relief, frames 9-16 of 16, continuing from the attached first sheet. Frames 9-10: he slumps back on the stool, the breath puff fading; frames 11-13: he wipes the front of his visor with the back of his left gauntlet; frames 14-16: he sits up a little, relaxed, ending close to a calm idle pose.
-```
+총을 머리에 대는 모습은 몸 그림 + 총을 쥔 손 그림(`prop_gun_hand`)을 Unity에서 겹쳐 만듭니다.
+세 동작의 프롬프트는 복사하기 쉽게 별도 문서에 모았습니다. 위치 맞추기는 `docs/CLAUDE_CODE_GUN_RIG.md` 프롬프트로 Claude Code에 맡깁니다.
 
 ### 넣고 확인하는 법
 
