@@ -36,7 +36,7 @@ namespace CircusOfDeath.UI
         private static void EnsureEventSystem()
         {
 #if UNITY_2023_1_OR_NEWER
-            if (FindFirstObjectByType<EventSystem>() != null) return;
+            if (FindAnyObjectByType<EventSystem>() != null) return;
 #else
             if (FindObjectOfType<EventSystem>() != null) return;
 #endif
@@ -158,20 +158,35 @@ namespace CircusOfDeath.UI
             public RectTransform HpFill, MpFill, ExpFill;
         }
 
+        // ui_hud(920x280) 그림에서 글자를 둘 수 있는 나무판 영역 (위쪽 천막·간판 장식 아래).
+        private const float HudW = 520f, HudH = 180f;
+        private const float HudInL = 0.11f, HudInT = 0.45f, HudInR = 0.12f, HudInB = 0.14f;
+
+        /// <summary>ui_hud 틀을 깔고, 글자를 둘 나무판 안쪽 영역을 돌려준다.</summary>
+        private RectTransform HudFrame(Transform parent, string name, float x, float y, Color fallback)
+        {
+            var frame = UIKit.PanelAt(parent, name, x, y, HudW, HudH, fallback, "ui_hud");
+            frame.raycastTarget = false;
+            if (frame.sprite == null) return UIKit.Inner(frame.transform, HudW, HudH, 0.05f, 0.1f, 0.05f, 0.1f);
+            return UIKit.Inner(frame.transform, HudW, HudH, HudInL, HudInT, HudInR, HudInB);
+        }
+
         private void BuildHud(Transform parent, string floorText)
         {
             _hud = new Hud();
-            UIKit.PanelAt(parent, "HUD Left", 40, 20, 460, 140, Palette.Panel, "ui_hud").raycastTarget = false;
-            _hud.Hp = UIKit.LabelAt(parent, "", 64, 28, 420, 40, 30, Palette.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
-            _hud.HpFill = UIKit.Bar(parent, 64, 70, 410, 14, new Color(0, 0, 0, 0.6f), Palette.Crimson);
-            _hud.Mp = UIKit.LabelAt(parent, "", 64, 90, 420, 34, 24, Palette.Ink);
-            _hud.MpFill = UIKit.Bar(parent, 64, 126, 410, 10, new Color(0, 0, 0, 0.6f), Palette.Teal);
+            // 왼쪽: HP / MP (글자 왼쪽, 막대 오른쪽)
+            var left = HudFrame(parent, "HUD Left", 30, 12, Palette.Panel);
+            _hud.Hp = UIKit.LabelAt(left, "", 0, 0, 200, 36, 26, Palette.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _hud.HpFill = UIKit.Bar(left, 200, 12, 204, 14, new Color(0, 0, 0, 0.6f), Palette.Crimson);
+            _hud.Mp = UIKit.LabelAt(left, "", 0, 40, 200, 32, 22, Palette.Ink);
+            _hud.MpFill = UIKit.Bar(left, 200, 51, 204, 10, new Color(0, 0, 0, 0.6f), Palette.Teal);
 
-            UIKit.PanelAt(parent, "HUD Right", 1420, 20, 460, 140, Palette.Panel, "ui_hud").raycastTarget = false;
-            _hud.Gold = UIKit.LabelAt(parent, "", 1444, 28, 420, 40, 30, Palette.Mustard, TextAnchor.MiddleLeft, FontStyle.Bold);
-            _hud.Floor = UIKit.LabelAt(parent, floorText, 1444, 70, 420, 30, 24, Palette.Ink);
-            _hud.Level = UIKit.LabelAt(parent, "", 1444, 100, 420, 26, 22, Palette.Muted);
-            _hud.ExpFill = UIKit.Bar(parent, 1444, 130, 410, 8, new Color(0, 0, 0, 0.6f), Palette.Mustard);
+            // 오른쪽: 골드·층 / 레벨·EXP
+            var right = HudFrame(parent, "HUD Right", 1370, 12, Palette.Panel);
+            _hud.Gold = UIKit.LabelAt(right, "", 0, 0, 190, 36, 26, Palette.Mustard, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _hud.Floor = UIKit.LabelAt(right, floorText, 190, 0, 210, 36, 22, Palette.Ink, TextAnchor.MiddleRight);
+            _hud.Level = UIKit.LabelAt(right, "", 0, 40, 200, 32, 20, Palette.Ink);
+            _hud.ExpFill = UIKit.Bar(right, 204, 52, 196, 8, new Color(0, 0, 0, 0.6f), Palette.Mustard);
             RefreshHud();
         }
 
@@ -196,7 +211,7 @@ namespace CircusOfDeath.UI
 
         private void BagButton(Transform parent, bool canEquip, bool canSell, Action onClose)
         {
-            UIKit.ButtonAt(parent, "가방", 1700, 172, 180, 64, () => ShowBag(canEquip, canSell, onClose), Palette.Wood, "ui_button", 28);
+            UIKit.ButtonAt(parent, "가방", 1700, 204, 180, 64, () => ShowBag(canEquip, canSell, onClose), Palette.Wood, "ui_button", 28);
         }
 
         // ------------------------------------------------------------------ title / end
@@ -211,7 +226,7 @@ namespace CircusOfDeath.UI
                 UIKit.LabelAt(s, "죽음의 서커스", 360, 200, 1200, 180, 120, Palette.Mustard, TextAnchor.MiddleCenter, FontStyle.Bold);
                 UIKit.LabelAt(s, "CIRCUS OF DEATH", 360, 370, 1200, 70, 44, Palette.Crimson, TextAnchor.MiddleCenter, FontStyle.Bold);
             }
-            UIKit.LabelAt(s, "빚에 팔려 온 기사, 오늘 밤도 무대에 오른다.", 360, 560, 1200, 50, 30, Palette.Ink, TextAnchor.MiddleCenter);
+            UIKit.PlateLabel(s, "빚에 팔려 온 기사, 오늘 밤도 무대에 오른다.", 570, 562, 780, 52, 30, Palette.Ink);
             UIKit.ButtonAt(s, "공연 시작", 760, 660, 400, 110, StartRun, Palette.Crimson, "ui_button", 40);
             UIKit.LabelAt(s, "프로토타입 v0.1 · 1막", 360, 980, 1200, 40, 22, Palette.Muted, TextAnchor.MiddleCenter);
         }
@@ -226,12 +241,12 @@ namespace CircusOfDeath.UI
         private void ShowEnd(bool won, string reason)
         {
             var s = NewScreen(won ? "bg_end_win" : "bg_end_death", won ? new Color(0.12f, 0.1f, 0.05f) : new Color(0.1f, 0.02f, 0.03f));
-            UIKit.LabelAt(s, won ? "앙코르 없는 피날레" : "막이 내렸다", 360, 200, 1200, 140, 96,
-                won ? Palette.Mustard : Palette.Crimson, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.LabelAt(s, reason, 360, 360, 1200, 60, 34, Palette.Ink, TextAnchor.MiddleCenter);
+            UIKit.Readable(UIKit.LabelAt(s, won ? "앙코르 없는 피날레" : "막이 내렸다", 360, 200, 1200, 140, 96,
+                won ? Palette.Mustard : Palette.Crimson, TextAnchor.MiddleCenter, FontStyle.Bold), 3f);
+            UIKit.PlateLabel(s, reason, 460, 362, 1000, 60, 34, Palette.Ink);
             int floor = _run.Current == null ? 0 : _run.Current.Floor;
-            UIKit.LabelAt(s, string.Format("도달: {0}층   ·   레벨 {1}   ·   소지 골드 {2}   ·   공연 성공 {3}회",
-                floor, P.Level, P.Gold, _run.TablesCleared), 360, 450, 1200, 50, 30, Palette.Muted, TextAnchor.MiddleCenter);
+            UIKit.PlateLabel(s, string.Format("도달: {0}층   ·   레벨 {1}   ·   소지 골드 {2}   ·   공연 성공 {3}회",
+                floor, P.Level, P.Gold, _run.TablesCleared), 460, 446, 1000, 56, 28, Palette.Ink);
             UIKit.ButtonAt(s, "다시 공연하기", 760, 620, 400, 110, StartRun, Palette.Crimson, "ui_button", 36);
             UIKit.ButtonAt(s, "타이틀로", 810, 760, 300, 80, ShowTitle, Palette.Wood, "ui_button", 28);
         }

@@ -32,7 +32,7 @@ namespace CircusOfDeath.UI
             var s = NewScreen("bg_map", new Color(0.06f, 0.07f, 0.10f));
             BuildHud(s, FloorText(_run.Current));
             BagButton(s, true, false, ShowMap);
-            UIKit.LabelAt(s, "떠돌이 서커스 · 다음 천막을 고르세요", 560, 30, 800, 60, 34, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Readable(UIKit.LabelAt(s, "떠돌이 서커스 · 다음 천막을 고르세요", 560, 40, 800, 60, 34, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Bold));
 
             var available = _run.AvailableNodes();
 
@@ -81,9 +81,11 @@ namespace CircusOfDeath.UI
             }
 
             // 범례
-            var legend = UIKit.PanelAt(s, "Legend", 40, 200, 420, 420, Palette.Panel, "ui_panel");
+            // ui_panel 틀은 9-slice 라 모서리 전구가 늘 같은 자리: UIKit.PanelPad 만큼 안쪽에 쓴다.
+            const float legendW = 460f, pad = UIKit.PanelPad;
+            var legend = UIKit.PanelAt(s, "Legend", 40, 230, legendW, 440, Palette.Panel, "ui_panel");
             legend.raycastTarget = false;
-            UIKit.LabelAt(legend.transform, "읽는 법", 24, 16, 380, 40, 28, Palette.Mustard, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIKit.LabelAt(legend.transform, "읽는 법", pad, 32, legendW - pad * 2, 44, 28, Palette.Mustard, TextAnchor.MiddleLeft, FontStyle.Bold);
             string[] lines =
             {
                 "아래 1층에서 위 10층으로 오른다",
@@ -94,21 +96,26 @@ namespace CircusOfDeath.UI
                 "칸을 누르면 오른쪽에 정보가 뜬다",
             };
             for (int i = 0; i < lines.Length; i++)
-                UIKit.LabelAt(legend.transform, lines[i], 24, 66 + i * 54, 380, 44, 23, Palette.Ink);
+                UIKit.LabelAt(legend.transform, lines[i], pad, 84 + i * 52, legendW - pad * 2, 44, 22, Palette.Ink);
 
-            _mapInfo = UIKit.PanelAt(s, "Info", 1460, 260, 420, 560, Palette.Panel, "ui_panel").rectTransform;
+            _mapInfo = UIKit.PanelAt(s, "Info", 1440, 285, MapInfoW, MapInfoH, Palette.Panel, "ui_panel").rectTransform;
             _selectedNode = null;
             if (available.Count > 0) SelectNode(available[0]);
         }
 
+        private const float MapInfoW = 440f, MapInfoH = 560f;
+
         private void SelectNode(MapNode node)
         {
+            const float pad = UIKit.PanelPad, inner = MapInfoW - UIKit.PanelPad * 2;
             _selectedNode = node;
             for (int i = _mapInfo.childCount - 1; i >= 0; i--) Destroy(_mapInfo.GetChild(i).gameObject);
 
             bool canGo = _run.AvailableNodes().Contains(node);
-            UIKit.LabelAt(_mapInfo, MapNode.TypeName(node.Type), 24, 20, 372, 56, 38, NodeColor(node.Type) + new Color(0.3f, 0.3f, 0.3f), TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIKit.LabelAt(_mapInfo, node.Floor + "층", 24, 74, 372, 36, 24, Palette.Muted);
+            // 종류 색을 밝게 섞어 붉은 천 위에서도 읽히게 한다.
+            var titleColor = Color.Lerp(NodeColor(node.Type), Palette.Ink, 0.55f);
+            UIKit.Readable(UIKit.LabelAt(_mapInfo, MapNode.TypeName(node.Type), pad, 36, inner, 52, 36, titleColor, TextAnchor.MiddleLeft, FontStyle.Bold));
+            UIKit.LabelAt(_mapInfo, node.Floor + "층", pad, 88, inner, 34, 24, Palette.Muted);
 
             string body;
             switch (node.Type)
@@ -132,9 +139,9 @@ namespace CircusOfDeath.UI
                         Balance.ClownHp, Balance.DuelRespinCost);
                     break;
             }
-            UIKit.LabelAt(_mapInfo, body, 24, 120, 372, 320, 25, Palette.Ink, TextAnchor.UpperLeft);
+            UIKit.LabelAt(_mapInfo, body, pad, 128, inner, 300, 23, Palette.Ink, TextAnchor.UpperLeft);
 
-            var enter = UIKit.ButtonAt(_mapInfo, canGo ? "입장" : (node.Visited ? "지나온 칸" : "아직 갈 수 없음"), 24, 470, 372, 70,
+            var enter = UIKit.ButtonAt(_mapInfo, canGo ? "입장" : (node.Visited ? "지나온 칸" : "아직 갈 수 없음"), pad, MapInfoH - pad - 66, inner, 66,
                 () => EnterNode(node), canGo ? Palette.Crimson : Palette.Wood, "ui_button", 32);
             enter.interactable = canGo;
         }

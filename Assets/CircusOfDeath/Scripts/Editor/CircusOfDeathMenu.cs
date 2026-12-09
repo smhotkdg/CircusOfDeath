@@ -71,7 +71,7 @@ namespace CircusOfDeath.EditorTools
                 return null;
             }
 #if UNITY_2023_1_OR_NEWER
-            var game = Object.FindFirstObjectByType<GameController>();
+            var game = Object.FindAnyObjectByType<GameController>();
 #else
             var game = Object.FindObjectOfType<GameController>();
 #endif

@@ -4,5 +4,8 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/CircusOfDeath/Scenes/Main.unity
+    guid: 30d05f7e6d883494299aec2da06658f1
   m_configObjects: {}

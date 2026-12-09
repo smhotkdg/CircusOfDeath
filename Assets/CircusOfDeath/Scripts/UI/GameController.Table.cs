@@ -170,33 +170,22 @@ namespace CircusOfDeath.UI
             BagButton(s, false, false, null);
 
             // 생존 확률 (가운데 위)
-            UIKit.PanelAt(s, "Odds", 760, 20, 400, 140, new Color(Palette.Teal.r, Palette.Teal.g, Palette.Teal.b, 0.85f), "ui_hud").raycastTarget = false;
-            _oddsMain = UIKit.LabelAt(s, "", 760, 30, 400, 60, 40, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
-            _oddsSub = UIKit.LabelAt(s, "", 760, 92, 400, 50, 24, Palette.Ink, TextAnchor.MiddleCenter);
+            // HUD 와 같은 ui_hud 틀: 글자는 위쪽 간판 장식 아래 나무판 안에만 쓴다.
+            var odds = HudFrame(s, "Odds", 960f - HudW / 2f, 12, new Color(Palette.Teal.r, Palette.Teal.g, Palette.Teal.b, 0.85f));
+            _oddsMain = UIKit.LabelAt(odds, "", 0, -2, 406, 40, 30, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            _oddsSub = UIKit.LabelAt(odds, "", 0, 40, 406, 32, 22, Palette.Ink, TextAnchor.MiddleCenter);
 
             // 관객 열기 (= 콤보)
-            UIKit.LabelAt(s, "관객 열기", 760, 172, 150, 50, 24, Palette.Mustard, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIKit.Readable(UIKit.LabelAt(s, "관객 열기", 760, 198, 150, 50, 24, Palette.Mustard, TextAnchor.MiddleLeft, FontStyle.Bold));
             _heatBulbs.Clear();
             for (int i = 0; i < 5; i++)
             {
-                var bulb = UIKit.PanelAt(s, "Heat", 912 + i * 48, 177, 40, 40, Palette.Dark, "icon_heat_off", true);
+                var bulb = UIKit.PanelAt(s, "Heat", 912 + i * 48, 203, 40, 40, Palette.Dark, "icon_heat_off", true);
                 bulb.raycastTarget = false;
                 _heatBulbs.Add(bulb);
             }
-            _goalText = UIKit.LabelAt(s, "", 660, 226, 600, 44, 26, Palette.Ink, TextAnchor.MiddleCenter);
-
-            // 규칙 카드
-            RuleCard rule = _table != null ? _table.Config.Rule : RuleCard.None;
-            if (duel || rule != RuleCard.None)
-            {
-                var card = UIKit.PanelAt(s, "RuleCard", 40, 180, 420, 110, new Color(0.2f, 0.12f, 0.05f, 0.95f), "ui_rule_card");
-                card.raycastTarget = false;
-                UIKit.AddOutline(card, Palette.Mustard, 3f);
-                string title = duel ? "보스 규칙: 광대의 속임수" : "규칙 카드: " + RuleCards.Name(rule);
-                string desc = duel ? "광대가 몰래 장전하고, 한 총을 번갈아 쏜다" : RuleCards.Description(rule);
-                UIKit.LabelAt(card.transform, title, 20, 12, 380, 40, 27, Palette.Mustard, TextAnchor.MiddleLeft, FontStyle.Bold);
-                UIKit.LabelAt(card.transform, desc, 20, 54, 380, 44, 22, Palette.Ink);
-            }
+            // 샹들리에 그림 위라 반투명 띠를 깐다.
+            _goalText = UIKit.PlateLabel(s, "", 700, 252, 520, 40, 24, Palette.Ink);
 
             // 무대: 기사(왼쪽), 관객 또는 광대(오른쪽), 탁자
             _knight = NewArtView(s, 220, 300, 420, 500, new Color(0.25f, 0.25f, 0.3f));
@@ -207,9 +196,9 @@ namespace CircusOfDeath.UI
             {
                 _rightSide = NewArtView(s, 1260, 300, 420, 500, new Color(0.45f, 0.1f, 0.15f));
                 _rightSide.Set("boss_clown", "슬픈 광대");
-                _dealerHpText = UIKit.LabelAt(s, "", 1260, 250, 420, 40, 26, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+                _dealerHpText = UIKit.Readable(UIKit.LabelAt(s, "", 1260, 250, 420, 40, 26, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Bold));
                 _dealerHpFill = UIKit.Bar(s, 1260, 292, 420, 14, new Color(0, 0, 0, 0.6f), Palette.Crimson);
-                _turnText = UIKit.LabelAt(s, "", 660, 270, 600, 50, 32, Palette.Mustard, TextAnchor.MiddleCenter, FontStyle.Bold);
+                _turnText = UIKit.Readable(UIKit.LabelAt(s, "", 660, 296, 600, 50, 32, Palette.Mustard, TextAnchor.MiddleCenter, FontStyle.Bold), 3f);
             }
             else
             {
@@ -218,6 +207,10 @@ namespace CircusOfDeath.UI
                 _turnText = null;
             }
             UIKit.ArtSlot(s, "ui_table", 560, 640, 800, 110, Palette.Wood, "탁자");
+
+            // 규칙 카드 (기사 그림보다 뒤에 만들어 위에 그려지게)
+            RuleCard rule = _table != null ? _table.Config.Rule : RuleCard.None;
+            if (duel || rule != RuleCard.None) BuildRuleCard(s, duel, rule);
 
             // 메시지
             var msgBg = UIKit.PanelAt(s, "Message", 560, 530, 800, 90, new Color(0, 0, 0, 0.65f));
@@ -232,20 +225,24 @@ namespace CircusOfDeath.UI
             SetVignette(0f);
 
             // 마법
-            _insightText = UIKit.LabelAt(s, "", 40, 822, 460, 44, 24, Palette.Mustard, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _insightText = UIKit.Readable(UIKit.LabelAt(s, "", 40, 816, 460, 44, 24, Palette.Mustard, TextAnchor.MiddleLeft, FontStyle.Bold));
             _healBtn = SpellButton(s, "치유", "MP " + Balance.HealCost + " · HP +" + Balance.HealAmount, 40, OnHealSpell, new Color(0.25f, 0.35f, 0.25f), "icon_spell_heal");
-            _insightBtn = SpellButton(s, "통찰", "MP " + Balance.InsightCost + " · 다음 약실 보기", 260, OnInsightSpell, new Color(0.2f, 0.25f, 0.4f), "icon_spell_insight");
+            _insightBtn = SpellButton(s, "통찰", "MP " + Balance.InsightCost + " · 다음 약실 보기", 270, OnInsightSpell, new Color(0.2f, 0.25f, 0.4f), "icon_spell_insight");
 
             // 실린더
             BuildCylinder(s);
 
             // 조작 버튼
             _closeBtn = UIKit.ButtonAt(s, "닫고 돌리기", 940, 860, 400, 100, OnCloseAndSpin, Palette.Teal, "ui_button", 34);
-            _holdButton = UIKit.ButtonAt(s, "방아쇠\n<size=22>끝까지 길게 누르기</size>", 940, 830, 400, 120, null, Palette.Crimson, "ui_button_danger", 36);
+            _holdButton = UIKit.ButtonAt(s, "방아쇠\n<size=22>끝까지 길게 누르기</size>", 940, 822, 400, 132, null, Palette.Crimson, "ui_button_danger", 34);
+            // 양옆 해골 장식과 아래 게이지를 피해 글자를 안쪽 위에 둔다.
+            var holdText = _holdButton.GetComponentInChildren<Text>().rectTransform;
+            holdText.offsetMin = new Vector2(72f, 34f);
+            holdText.offsetMax = new Vector2(-72f, -20f);
             _hold = _holdButton.gameObject.AddComponent<HoldButton>();
             _hold.OnProgress = OnHoldProgress;
             _hold.OnComplete = OnHoldComplete;
-            _holdFill = UIKit.Bar(_holdButton.transform, 20, 100, 360, 12, new Color(0, 0, 0, 0.5f), Palette.Mustard);
+            _holdFill = UIKit.Bar(_holdButton.transform, 80, 108, 240, 8, new Color(0, 0, 0, 0.5f), Palette.Mustard);
             UIKit.SetBar(_holdFill, 0f);
             _reopenBtn = UIKit.ButtonAt(s, "다시 열기", 940, 966, 195, 72, OnReopen, Palette.Wood, "ui_button", 26);
             _bowOutBtn = UIKit.ButtonAt(s, "박수칠 때 퇴장", 1145, 966, 195, 72, OnBowOut, Palette.Teal, "ui_button", 24);
@@ -258,18 +255,53 @@ namespace CircusOfDeath.UI
         }
 
         /// <summary>마법 버튼: 버튼 바탕(ui_button) 위에 아이콘(있으면)과 이름·비용 글자.</summary>
+        // 비용 설명은 버튼 안에 넣으면 넘치므로 버튼 바로 아래 별도 글자로 쓴다.
         private Button SpellButton(Transform s, string name, string cost, float x, System.Action onClick, Color color, string iconKey)
         {
-            var b = UIKit.ButtonAt(s, name + "\n<size=20>" + cost + "</size>", x, 880, 200, 150, onClick, color, "ui_button", 30);
+            // 아이콘은 왼쪽, 이름은 오른쪽 (ui_button 위아래 테두리를 피해 한 줄로).
+            const float w = 210f, h = 110f, y = 874f;
+            var b = UIKit.ButtonAt(s, name, x, y, w, h, onClick, color, "ui_button", 30);
+            var text = b.GetComponentInChildren<Text>();
+            text.fontStyle = FontStyle.Bold;
             if (ArtLibrary.Has(iconKey))
             {
-                var icon = UIKit.PanelAt(b.transform, "Icon", 60, 8, 80, 80, Color.white, iconKey, true);
+                var icon = UIKit.PanelAt(b.transform, "Icon", 18, (h - 72f) / 2f, 72, 72, Color.white, iconKey, true);
                 icon.raycastTarget = false;
-                var text = b.GetComponentInChildren<Text>().rectTransform;
-                text.offsetMax = new Vector2(-6f, -84f);
-                UIKit.SetButtonText(b, name + " <size=18>" + cost + "</size>");
+                text.rectTransform.offsetMin = new Vector2(92f, 14f);
+                text.rectTransform.offsetMax = new Vector2(-14f, -14f);
             }
+            UIKit.Readable(UIKit.LabelAt(s, cost, x - 10f, y + h + 4f, w + 20f, 32, 20, Palette.Ink, TextAnchor.MiddleCenter));
             return b;
+        }
+
+        /// <summary>
+        /// 규칙 카드: ui_rule_card 는 양옆이 투명하고 위에 사슬이 달린 그림이라
+        /// 나무판 부분만 잘라 쓰고, 안쪽 커튼 장식을 피해 가운데에 글자를 쓴다.
+        /// </summary>
+        private void BuildRuleCard(Transform s, bool duel, RuleCard rule)
+        {
+            const float w = 440f, h = 190f;
+            var card = UIKit.PanelAt(s, "RuleCard", 30, 186, w, h, new Color(0.2f, 0.12f, 0.05f, 0.95f));
+            card.raycastTarget = false;
+            // 원본 840x220 에서 나무판 부분(x 220~620, y 48~220)
+            var crop = ArtLibrary.GetCropped("ui_rule_card", 220f / 840f, 48f / 220f, 400f / 840f, 172f / 220f);
+            RectTransform inner;
+            if (crop != null)
+            {
+                card.sprite = crop;
+                card.color = Color.white;
+                inner = UIKit.Inner(card.transform, w, h, 0.14f, 0.26f, 0.14f, 0.2f);
+            }
+            else
+            {
+                UIKit.AddOutline(card, Palette.Mustard, 3f);
+                inner = UIKit.Inner(card.transform, w, h, 0.05f, 0.1f, 0.05f, 0.1f);
+            }
+            float iw = inner.sizeDelta.x;
+            string title = duel ? "보스 규칙: 광대의 속임수" : "규칙 카드: " + RuleCards.Name(rule);
+            string desc = duel ? "광대가 몰래 장전하고, 한 총을 번갈아 쏜다" : RuleCards.Description(rule);
+            UIKit.LabelAt(inner, title, 0, 0, iw, 32, 24, Palette.Mustard, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.LabelAt(inner, desc, 0, 34, iw, inner.sizeDelta.y - 34, 20, Palette.Ink, TextAnchor.UpperCenter);
         }
 
         /// <summary>
@@ -282,7 +314,7 @@ namespace CircusOfDeath.UI
             UIKit.PlaceCenter(_cylinderHolder, 760, 905, 260, 260);
             var holder = _cylinderHolder;
 
-            _loadHint = UIKit.Label(holder, "", 24, Palette.Mustard, TextAnchor.MiddleCenter, FontStyle.Bold);
+            _loadHint = UIKit.Readable(UIKit.Label(holder, "", 24, Palette.Mustard, TextAnchor.MiddleCenter, FontStyle.Bold));
             var hintRt = _loadHint.rectTransform;
             hintRt.anchorMin = hintRt.anchorMax = new Vector2(0.5f, 1f);
             hintRt.pivot = new Vector2(0.5f, 0f);
@@ -641,17 +673,18 @@ namespace CircusOfDeath.UI
         private void OpenGoalChoice()
         {
             var m = OpenModal(510, 260, 900, 500);
-            UIKit.LabelAt(m, "공연 성공!", 0, 30, 900, 80, 60, Palette.Mustard, TextAnchor.MiddleCenter, FontStyle.Bold);
+            const float pad = UIKit.PanelPad;
+            UIKit.LabelAt(m, "공연 성공!", pad, 34, 900 - pad * 2, 80, 60, Palette.Mustard, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.LabelAt(m, string.Format("이번 공연 수익: 골드 +{0} · EXP +{1}\n\n앙코르를 하면 빈 격발 보상이 x1.5씩 커진다.\n하지만 한 번이라도 맞으면 앙코르로 번 보상은 모두 잃는다.",
-                _table.EarnedGold, _table.EarnedExp), 60, 120, 780, 200, 28, Palette.Ink, TextAnchor.UpperCenter);
-            UIKit.ButtonAt(m, "박수칠 때 퇴장", 60, 360, 370, 100, () => { ClearOverlay(); OnBowOut(); }, Palette.Teal, "ui_button", 32);
-            UIKit.ButtonAt(m, "앙코르 x1.5", 470, 360, 370, 100, () =>
+                _table.EarnedGold, _table.EarnedExp), pad + 10, 124, 900 - pad * 2 - 20, 200, 26, Palette.Ink, TextAnchor.UpperCenter);
+            UIKit.ButtonAt(m, "박수칠 때 퇴장", 80, 340, 350, 96, () => { ClearOverlay(); OnBowOut(); }, Palette.Teal, "ui_button", 30);
+            UIKit.ButtonAt(m, "앙코르 x1.5", 470, 340, 350, 96, () =>
             {
                 ClearOverlay();
                 _table.Encore();
                 SetMessage("앙코르! 관객이 숨을 죽인다.");
                 RefreshTable();
-            }, Palette.Crimson, "ui_button_danger", 32);
+            }, Palette.Crimson, "ui_button_danger", 30);
         }
 
         private void FinishTable()

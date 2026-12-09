@@ -22,6 +22,10 @@ namespace CircusOfDeath.UI
         /// <summary>크림색 종이(ui_ticket) 위에 쓰는 글자색.</summary>
         public static readonly Color PaperInk = new Color(0.2f, 0.11f, 0.08f);
         public static readonly Color PaperMuted = new Color(0.36f, 0.25f, 0.19f);
+        /// <summary>밝은 배경 그림 위 글자에 두르는 외곽선 색.</summary>
+        public static readonly Color TextOutline = new Color(0f, 0f, 0f, 0.85f);
+        /// <summary>복잡한 배경 위 글자 밑에 까는 반투명 띠.</summary>
+        public static readonly Color TextPlate = new Color(0f, 0f, 0f, 0.55f);
     }
 
     /// <summary>
@@ -51,7 +55,49 @@ namespace CircusOfDeath.UI
 
         public static bool Has(string key) { return Get(key) != null; }
 
-        public static void ClearCache() { Cache.Clear(); }
+        private static readonly Dictionary<string, Sprite> Derived = new Dictionary<string, Sprite>();
+
+        /// <summary>
+        /// 9-slice 용 스프라이트. border 는 그림 크기에 대한 비율(0~0.5).
+        /// (가져올 때 2의 거듭제곱으로 늘어난 텍스처여도 같은 자리를 자르도록 비율로 받는다.)
+        /// Image.type = Sliced 로 쓰면 틀 크기가 패널 크기와 상관없이 일정하다.
+        /// </summary>
+        public static Sprite GetSliced(string key, float borderFraction)
+        {
+            string id = key + "#sliced" + borderFraction;
+            Sprite sprite;
+            if (Derived.TryGetValue(id, out sprite)) return sprite;
+            var src = Get(key);
+            if (src != null)
+            {
+                float bx = Mathf.Round(src.rect.width * borderFraction), by = Mathf.Round(src.rect.height * borderFraction);
+                sprite = Sprite.Create(src.texture, src.rect, new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(bx, by, bx, by));
+            }
+            Derived[id] = sprite;
+            return sprite;
+        }
+
+        /// <summary>그림의 일부만 쓰는 스프라이트. 좌표는 그림 크기에 대한 비율(0~1), 왼쪽 위 기준.</summary>
+        public static Sprite GetCropped(string key, float x, float yTop, float w, float h)
+        {
+            string id = string.Format("{0}#crop{1},{2},{3},{4}", key, x, yTop, w, h);
+            Sprite sprite;
+            if (Derived.TryGetValue(id, out sprite)) return sprite;
+            var src = Get(key);
+            if (src != null)
+            {
+                var r = src.rect;
+                // 정수 픽셀로 맞추고 FullRect 로 만든다 (소수 rect + Tight 메시는 비어 보일 수 있다).
+                var rect = new UnityEngine.Rect(
+                    Mathf.Round(r.x + r.width * x), Mathf.Round(r.y + r.height * (1f - yTop - h)),
+                    Mathf.Round(r.width * w), Mathf.Round(r.height * h));
+                sprite = Sprite.Create(src.texture, rect, new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            }
+            Derived[id] = sprite;
+            return sprite;
+        }
+
+        public static void ClearCache() { Cache.Clear(); Derived.Clear(); }
     }
 
     /// <summary>Small helpers to build uGUI from code on a 1920x1080 stage (top-left origin, y down).</summary>
@@ -132,12 +178,30 @@ namespace CircusOfDeath.UI
         }
 
         /// <summary>Uses the art if it exists, otherwise a flat colour.</summary>
+        /// <summary>ui_panel 의 틀(모서리 전구 포함) 두께: 그림 크기의 14%.</summary>
+        public const float PanelBorder = 0.14f;
+        /// <summary>ui_panel 틀을 화면에 그릴 두께(무대 px). 원본 800px 그림의 절반 크기.</summary>
+        public const float PanelBorderOnStage = 56f;
+        /// <summary>ui_panel 안쪽에 글자를 둘 때 지켜야 할 여백(무대 px). 모서리 전구를 피한다.</summary>
+        public const float PanelPad = 58f;
+
         public static void ApplyArt(Image img, string artKey, Color fallback, bool preserveAspect = false)
         {
             var sprite = ArtLibrary.Get(artKey);
-            if (sprite != null)
+            if (sprite != null && artKey == "ui_panel")
+            {
+                // 틀이 패널 크기에 따라 늘어나지 않도록 9-slice 로 그린다.
+                img.sprite = ArtLibrary.GetSliced(artKey, PanelBorder);
+                img.type = Image.Type.Sliced;
+                // 텍스처 크기와 상관없이 틀 두께가 PanelBorderOnStage 가 되도록
+                img.pixelsPerUnitMultiplier = sprite.rect.width * PanelBorder / PanelBorderOnStage;
+                img.color = Color.white;
+                img.preserveAspect = false;
+            }
+            else if (sprite != null)
             {
                 img.sprite = sprite;
+                img.type = Image.Type.Simple;
                 img.color = Color.white;
                 img.preserveAspect = preserveAspect;
             }
@@ -314,6 +378,37 @@ namespace CircusOfDeath.UI
             o.effectColor = color;
             o.effectDistance = new Vector2(size, -size);
             return o;
+        }
+
+        /// <summary>밝거나 복잡한 배경 그림 위에서도 읽히도록 글자에 검은 외곽선을 두른다.</summary>
+        public static Text Readable(Text t, float size = 2f)
+        {
+            var o = t.gameObject.AddComponent<Outline>();
+            o.effectColor = Palette.TextOutline;
+            o.effectDistance = new Vector2(size, -size);
+            return t;
+        }
+
+        /// <summary>반투명 띠 위에 글자를 얹는다 (복잡한 배경 그림 위 짧은 안내문).</summary>
+        public static Text PlateLabel(Transform parent, string text, float x, float y, float w, float h, int size, Color color,
+            TextAnchor anchor = TextAnchor.MiddleCenter, FontStyle style = FontStyle.Normal)
+        {
+            var plate = PanelAt(parent, "Plate", x, y, w, h, Palette.TextPlate);
+            plate.raycastTarget = false;
+            var t = Label(plate.transform, text, size, color, anchor, style);
+            Stretch(t.rectTransform, 4);
+            return t;
+        }
+
+        /// <summary>
+        /// 틀 그림 안쪽의 글자 영역. 비율(0~1)로 왼·위·오른·아래 여백을 주면
+        /// 그 안을 (0,0) 기준으로 쓰는 빈 RectTransform 을 만든다.
+        /// </summary>
+        public static RectTransform Inner(Transform frame, float frameW, float frameH, float left, float top, float right, float bottom)
+        {
+            var rt = Rect("Inner", frame);
+            Place(rt, frameW * left, frameH * top, frameW * (1f - left - right), frameH * (1f - top - bottom));
+            return rt;
         }
     }
 

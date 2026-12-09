@@ -16,7 +16,7 @@ namespace CircusOfDeath.UI
         {
             if (!AutoBoot) return;
 #if UNITY_2023_1_OR_NEWER
-            if (Object.FindFirstObjectByType<GameController>() != null) return;
+            if (Object.FindAnyObjectByType<GameController>() != null) return;
 #else
             if (Object.FindObjectOfType<GameController>() != null) return;
 #endif
