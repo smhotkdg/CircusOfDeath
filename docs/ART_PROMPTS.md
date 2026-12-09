@@ -355,8 +355,7 @@ A full-frame 16:9 vignette overlay, pure black fading to fully transparent towar
 
 ### 그림과 연출의 역할 나누기
 
-몸 그림은 주먹을 투구 옆에 든 자세까지만 그리고, 총을 쥔 손(`prop_gun_hand`)은 Unity에서 그 위에 겹칩니다.
-"방아쇠를 당기는 순간"은 게임 화면 연출이 맡습니다. 코드에 이미 들어가 있습니다.
+GPT 그림에는 무기를 넣지 않고 기사의 감정만 그립니다. "방아쇠를 당기는 순간"은 게임 화면 연출이 맡습니다. 코드에 이미 들어가 있습니다.
 
 - 방아쇠를 누르는 동안: 화면 가장자리가 심장 박동처럼 붉게 뛰고, 실린더가 커지고, 기사 그림이 점점 세게 떨립니다.
 - 맞았을 때: "탕!" 글자, 흰 섬광, 화면 흔들림, 기사 쪽에서 색종이가 터집니다.
@@ -398,10 +397,10 @@ Sprite sheet layout: 4 columns by 2 rows = 8 animation frames on a 1536x1024 lan
 [Style]. [Common]. Loading one cartridge into an antique revolver, 8 frames, like a careful craftsman. He holds the revolver in his left gauntlet low in his lap, barrel pointing down at the floor, the cylinder swung out and turned toward the viewer so the chambers are visible; the revolver stays in the same place in every frame. Frame 1: he looks down at the open cylinder; frame 2: his right hand reaches to a small leather pouch on his belt; frame 3: he pinches a single shiny brass cartridge; frame 4: he lifts it up; frame 5: he lines it up with an empty chamber; frame 6: it slides halfway in; frame 7: his thumb pushes it fully in; frame 8: his thumb taps the cylinder, a tiny metallic glint.
 ```
 
-**③ 긴장 · ④ 피격 · ⑤ 안도 → `docs/KNIGHT_GUN_PROMPTS.md`**
+**③ 긴장 · ④ 피격 · ⑤ 안도 → `docs/KNIGHT_ANIM_PROMPTS.md`**
 
-총을 머리에 대는 모습은 몸 그림 + 총을 쥔 손 그림(`prop_gun_hand`)을 Unity에서 겹쳐 만듭니다.
-세 동작의 프롬프트는 복사하기 쉽게 별도 문서에 모았습니다. 위치 맞추기는 `docs/CLAUDE_CODE_GUN_RIG.md` 프롬프트로 Claude Code에 맡깁니다.
+GPT용 무기 없는 버전(무릎을 쥔 긴장 · 색종이에 놀람 · 가슴에 손을 얹고 안도)을 복사하기 쉽게 별도 문서에 모았습니다.
+총을 쥔 손 레이어(`prop_gun_hand`)용 그림은 GPT가 만들지 않으므로, 같은 문서 끝의 사양대로 직접 그리거나 외주로 준비합니다.
 
 ### 넣고 확인하는 법
 
